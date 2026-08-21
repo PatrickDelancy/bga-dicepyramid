@@ -117,7 +117,7 @@ define('CARD_DATA', [
 
 trait CardsTrait
 {
-    private Deck $cards;
+    public Deck $cards;
 
     private function fixCardAttributes(mixed $card)
     {
@@ -150,12 +150,12 @@ trait CardsTrait
         ];
     }
 
-    private function getCard($cardId)
+    public function getCard($cardId)
     {
         return $this->fixCardAttributes($this->getObjectFromDB(SQL_SELECTCARD . " WHERE `card_id` = '$cardId'"));
     }
 
-    private function getCardsInLocation($location)
+    public function getCardsInLocation($location)
     {
         return $this->fixCardsAttributes(array_values($this->getCollectionFromDb(
             SQL_SELECTCARD . " WHERE `card_location` = '$location' ORDER BY `card_location_arg`"
@@ -167,21 +167,21 @@ trait CardsTrait
         return $this->fixCardAttributes($this->getObjectFromDB(SQL_SELECTCARD . " WHERE `card_type` = '$type->value'"));
     }
 
-    private function getCardsOfTypeInLocation($type, $location)
+    public function getCardsOfTypeInLocation($type, $location)
     {
         return $this->fixCardsAttributes(array_values($this->getCollectionFromDb(
             SQL_SELECTCARD . " WHERE `card_type` = '$type' AND `card_location` = '$location' ORDER BY `card_location_arg`"
         )));
     }
 
-    private function flipCards(array $cardIds, bool $faceUp)
+    public function flipCards(array $cardIds, bool $faceUp)
     {
         $flippedBit = $faceUp ? '1' : '0';
         $cardIdsString = implode(',', $cardIds);
         $this->DbQuery("UPDATE `card` SET card_flipped = $flippedBit WHERE card_id IN ($cardIdsString)");
     }
 
-    private function setCardUsed(int $cardId, bool $used)
+    public function setCardUsed(int $cardId, bool $used)
     {
         return $this->setCardsUsed([$cardId], $used);
     }
@@ -191,12 +191,12 @@ trait CardsTrait
         $cardIdsString = implode(',', $cardIds);
         $this->DbQuery("UPDATE `card` SET card_used = $usedBit WHERE card_id IN ($cardIdsString)");
     }
-    private function clearCardsUsed()
+    public function clearCardsUsed()
     {
         $this->DbQuery("UPDATE `card` SET card_used = 0");
     }
 
-    private function shouldCardBeVisible($card, $pyramidCards)
+    public function shouldCardBeVisible($card, $pyramidCards)
     {
         switch ($card['location_arg']) {
             case 0:
@@ -224,7 +224,7 @@ trait CardsTrait
         return 0 == count(array_filter($pyramidCards, fn($c) => in_array($c['location_arg'], [$argOffset, $argOffset + 1])));
     }
 
-    private function getTakeableCards(array $dice)
+    public function getTakeableCards(array $dice)
     {
         $pyramidCards = $this->getCardsInLocation('pyramid');
         return array_values(array_filter(
@@ -233,20 +233,20 @@ trait CardsTrait
         ));
     }
 
-    private function getActiveRelicId()
+    public function getActiveRelicId()
     {
         return $this->globals->get('activeRelicId');
     }
-    private function setActiveRelicId(int $cardId)
+    public function setActiveRelicId(int $cardId)
     {
         $this->globals->set('activeRelicId', $cardId);
     }
-    private function clearActiveRelicId()
+    public function clearActiveRelicId()
     {
         $this->globals->delete('activeRelicId');
     }
 
-    private function canTakeRoomCard($card, $dice): bool
+    public function canTakeRoomCard($card, $dice): bool
     {
         // no dice to check
         if (count($dice) === 0) return false;

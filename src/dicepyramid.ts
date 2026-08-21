@@ -763,7 +763,7 @@ class dicepyramid implements Game {
         
         In this method, you associate each of your game notifications with your local method to handle it.
         
-        Note: game notification names correspond to "notifyAllPlayers" and "notifyPlayer" calls in
+        Note: game notification names correspond to "$this->notify->all" and "$this->notify->player" calls in
                 your dicepyramid.game.php file.
     
     */

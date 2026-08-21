@@ -23,26 +23,14 @@ namespace Bga\Games\DicePyramid;
 require_once("Players.php");
 require_once("Cards.php");
 require_once("Dice.php");
-require_once("states/SetupPyramid.php");
-require_once("states/PlayerBeforeInitialRoll.php");
-require_once("states/InitialDiceRoll.php");
-require_once("states/PlayerTurn.php");
-require_once("states/EndTurn.php");
-require_once("states/PlayerPlayingRelic.php");
-require_once("states/PlayerDiscardRelic.php");
+
+use Bga\Games\DicePyramid\States\PlayerBeforeInitialRoll;
 
 class Game extends \Bga\GameFramework\Table
 {
     use PlayersTrait;
     use CardsTrait;
     use DiceTrait;
-    use StateGameSetupPyramidTrait;
-    use StatePlayerBeforeInitialRollTrait;
-    use StateGameInitialDiceRollTrait;
-    use StatePlayerTurnTrait;
-    use StateGameEndTurnTrait;
-    use StatePlayerPlayingRelicTrait;
-    use StatePlayerDiscardRelicTrait;
 
     /**
      * Your global variables labels:
@@ -75,7 +63,6 @@ class Game extends \Bga\GameFramework\Table
      * This method is called each time we are in a game state with the "updateGameProgression" property set to true.
      *
      * @return int
-     * @see ./states.inc.php
      */
     public function getGameProgression()
     {
@@ -83,6 +70,41 @@ class Game extends \Bga\GameFramework\Table
         $completedCards =  ($totalCards - $this->cards->countCardsInLocation('pyramid'));
 
         return min(100, max(0, ($completedCards / $totalCards) * 100));
+    }
+
+    private function setupPyramid(): void
+    {
+        $greatPyramid = $this->getGameStateValue('rule_greatpyramid') == 1;
+        $faceUp = $this->getGameStateValue('rule_faceup') == 1;
+
+        $this->cards->shuffle('deck');
+        $entranceCard = $this->getSpecialCard(SpecialCardType::ENTRANCE);
+        $treasureRoomCard = $this->getSpecialCard(SpecialCardType::TREASURE);
+        $this->cards->moveCards([$entranceCard['id'], $treasureRoomCard['id']], 'temp');
+
+        if ($greatPyramid) {
+            $this->cards->pickCardsForLocation(9, 'deck', 'pyramid');
+            $this->cards->moveCard($treasureRoomCard['id'], 'pyramid');
+            $this->cards->shuffle('pyramid');
+        } else {
+            $this->cards->pickCardsForLocation(5, 'deck', 'pyramid');
+            $this->cards->shuffle('pyramid');
+            $this->cards->insertCard($treasureRoomCard['id'], 'pyramid', 0);
+        }
+
+        $this->cards->pickCardsForLocation($greatPyramid ? 4 : 3, 'deck', 'firstRow');
+        $this->cards->moveCard($entranceCard['id'], 'firstRow');
+        $this->cards->shuffle('firstRow');
+
+        $firstRowCards = $this->getCardsInLocation('firstRow');
+        $this->flipCards(array_map(fn($card) => $card['id'], $firstRowCards), true);
+        if ($faceUp) {
+            $this->flipCards(array_map(fn($card) => $card['id'], $this->getCardsInLocation('pyramid')), true);
+        }
+
+        foreach ($firstRowCards as $card) {
+            $this->cards->insertCardOnExtremePosition($card['id'], 'pyramid', true);
+        }
     }
 
     /**
@@ -223,46 +245,6 @@ class Game extends \Bga\GameFramework\Table
 
         $this->dbSetScore($this->getActivePlayerId(), -30);
 
-        return 10;
-    }
-
-    /**
-     * This method is called each time it is the turn of a player who has quit the game (= "zombie" player).
-     * You can do whatever you want in order to make sure the turn of this player ends appropriately
-     * (ex: pass).
-     *
-     * Important: your zombie code will be called when the player leaves the game. This action is triggered
-     * from the main site and propagated to the gameserver from a server, not from a browser.
-     * As a consequence, there is no current player associated to this action. In your zombieTurn function,
-     * you must _never_ use `getCurrentPlayerId()` or `getCurrentPlayerName()`, otherwise it will fail with a
-     * "Not logged" error message.
-     *
-     * @param array{ type: string, name: string } $state
-     * @param int $active_player
-     * @return void
-     * @throws feException if the zombie mode is not supported at this game state.
-     */
-    protected function zombieTurn(array $state, int $active_player): void
-    {
-        $state_name = $state["name"];
-
-        if ($state["type"] === "activeplayer") {
-            switch ($state_name) {
-                default: {
-                        $this->gamestate->nextState("zombiePass");
-                        break;
-                    }
-            }
-
-            return;
-        }
-
-        // Make sure player is in a non-blocking status for role turn.
-        if ($state["type"] === "multipleactiveplayer") {
-            $this->gamestate->setPlayerNonMultiactive($active_player, '');
-            return;
-        }
-
-        throw new \feException("Zombie mode not supported at this game state: \"{$state_name}\".");
+        return PlayerBeforeInitialRoll::class;
     }
 }
