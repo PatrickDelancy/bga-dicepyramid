@@ -42,6 +42,10 @@ var dicepyramid = /** @class */ (function () {
     function dicepyramid() {
         var _this = this;
         this.diceRollVersion = 0;
+        this.pyramidChoiceCardId = null;
+        this.takeablePyramidCards = [];
+        this.relicChoiceCardId = null;
+        this.discardRelicChoiceCardId = null;
         console.log("dicepyramid constructor");
         // Here, you can init the global variables of your user interface
         // Example:
@@ -195,8 +199,12 @@ var dicepyramid = /** @class */ (function () {
             case "playerPlayingRelic":
             default:
                 this.disableDiceSelection();
-                this.pyramidStock.setSelectionMode("none");
-                this.relicStock.setSelectionMode("none");
+                if (this.pyramidChoiceCardId == null) {
+                    this.pyramidStock.setSelectionMode("none");
+                }
+                if (this.relicChoiceCardId == null && this.discardRelicChoiceCardId == null) {
+                    this.relicStock.setSelectionMode("none");
+                }
                 document
                     .getElementById("table")
                     .append(document.getElementById("pyramid-card-commands"), document.getElementById("relic-card-commands"));
@@ -212,7 +220,7 @@ var dicepyramid = /** @class */ (function () {
     //
     dicepyramid.prototype.onUpdateActionButtons = function (stateName, args) {
         var _this = this;
-        var _a;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         console.log("onUpdateActionButtons: " + stateName, args, this.isReadOnly());
         var deselectDice = function () {
             var _a;
@@ -244,6 +252,7 @@ var dicepyramid = /** @class */ (function () {
                     break;
                 }
                 case "playerTurn": {
+                    this.takeablePyramidCards = (_a = args.takeableCards) !== null && _a !== void 0 ? _a : [];
                     this.statusBar.addActionButton(_("End Game (defeat)"), function () {
                         _this.bgaPerformAction("actGiveUp", {});
                     }, {
@@ -251,7 +260,7 @@ var dicepyramid = /** @class */ (function () {
                         color: "alert",
                         classes: "disabled",
                     });
-                    this.enableDefeatButton(!args.rerolls && this.relicStock.getCards().length == 0 && !((_a = args.takeableCards) === null || _a === void 0 ? void 0 : _a.length));
+                    this.enableDefeatButton(!args.rerolls && this.relicStock.getCards().length == 0 && !((_b = args.takeableCards) === null || _b === void 0 ? void 0 : _b.length));
                     // Dice
                     if (args.rerolls) {
                         document.getElementById("dice-box").dataset["action"] = "reroll";
@@ -292,17 +301,22 @@ var dicepyramid = /** @class */ (function () {
                         destination: diceBoxCmd_1,
                     });
                     // Pyramid
-                    this.pyramidStock.setSelectionMode("single", args.takeableCards);
+                    this.pyramidStock.setSelectionMode("single", this.takeablePyramidCards);
                     this.pyramidStock.onSelectionChange = function (selection) {
-                        document.getElementById("btnTakeRoom").classList.toggle("disabled", !selection.length);
                         if (selection.length > 0) {
-                            _this.cardManager
-                                .getCardElement(selection[0])
-                                .appendChild(document.getElementById("pyramid-card-commands"));
                             deselectDice();
                             deselectRelicCards();
+                            _this.pyramidChoiceCardId = selection[0].id;
+                            _this.setClientState("client_pyramidChoice", {
+                                descriptionmyturn: _("Confirm this room"),
+                                args: { cardId: selection[0].id },
+                            });
                         }
                         else {
+                            if (_this.pyramidChoiceCardId != null) {
+                                _this.pyramidChoiceCardId = null;
+                                _this.restoreServerGameState();
+                            }
                             document.getElementById("table").appendChild(document.getElementById("pyramid-card-commands"));
                         }
                     };
@@ -310,59 +324,64 @@ var dicepyramid = /** @class */ (function () {
                     this.relicStock.setSelectionMode("single");
                     this.relicStock.onSelectionChange = function (selection) {
                         if (selection.length > 0) {
-                            _this.cardManager.getCardElement(selection[0]).appendChild(document.getElementById("relic-card-commands"));
                             deselectDice();
                             deselectPyramidCards();
+                            _this.relicChoiceCardId = selection[0].id;
+                            _this.setClientState("client_relicChoice", {
+                                descriptionmyturn: _("Choose what to do with this relic"),
+                                args: { cardId: selection[0].id },
+                            });
                         }
                         else {
+                            if (_this.relicChoiceCardId != null) {
+                                _this.relicChoiceCardId = null;
+                                _this.restoreServerGameState();
+                                _this.relicStock.setSelectionMode("single");
+                            }
                             document.getElementById("table").appendChild(document.getElementById("relic-card-commands"));
                         }
                     };
-                    // Pyramid Button
-                    this.statusBar.addActionButton(_("Complete Room"), function () {
-                        var selectedCard = _this.pyramidStock.getSelection()[0];
-                        _this.bgaPerformAction("actTakeRoom", {
-                            cardId: selectedCard.id,
-                        });
-                    }, {
-                        id: "btnTakeRoom",
-                        color: "primary",
-                        classes: "",
-                        destination: document.getElementById("pyramid-card-commands"),
-                    });
-                    // Relic Buttons
-                    this.statusBar.addActionButton(_("Used"), function () { }, {
-                        id: "btnUsed",
-                        color: "gray",
-                        classes: "disabled",
-                        destination: document.getElementById("relic-card-commands"),
-                    });
-                    this.statusBar.addActionButton(_("Use Relic"), function () {
-                        var _a;
-                        var selectedCard = _this.relicStock.getSelection()[0];
-                        (_a = _this
-                            .bgaPerformAction("actPlayRelic", {
-                            cardId: selectedCard.id,
-                        })) === null || _a === void 0 ? void 0 : _a.then(function () { return document.getElementById("relics").classList.remove("expanded"); });
-                    }, {
-                        id: "btnUseRelic",
-                        color: "primary",
-                        classes: "",
-                        destination: document.getElementById("relic-card-commands"),
-                    });
-                    this.statusBar.addActionButton(_("Discard for new turn"), function () {
-                        var _a;
-                        var selectedCard = _this.relicStock.getSelection()[0];
-                        (_a = _this
-                            .bgaPerformAction("actTurnDiscardRelic", {
-                            cardId: selectedCard.id,
-                        })) === null || _a === void 0 ? void 0 : _a.then(function () { return document.getElementById("relics").classList.remove("expanded"); });
-                    }, {
-                        id: "btnDiscardRelicForNewTurn",
-                        color: "primary",
-                        classes: "",
-                        destination: document.getElementById("relic-card-commands"),
-                    });
+                    break;
+                }
+                case "client_pyramidChoice": {
+                    var cardId_1 = Number((_c = args === null || args === void 0 ? void 0 : args.cardId) !== null && _c !== void 0 ? _c : (_d = args === null || args === void 0 ? void 0 : args.args) === null || _d === void 0 ? void 0 : _d.cardId);
+                    var selectedCard_1 = this.pyramidStock.getCards().find(function (card) { return card.id === cardId_1; });
+                    if (selectedCard_1 == null) {
+                        this.pyramidChoiceCardId = null;
+                        this.restoreServerGameState();
+                        break;
+                    }
+                    var pyramidCommands = document.getElementById("pyramid-card-commands");
+                    this.cardManager.getCardElement(selectedCard_1).appendChild(pyramidCommands);
+                    this.statusBar.addActionButton(_("Complete Room"), function () { return _this.choosePyramidCard(selectedCard_1.id); }, { id: "btnTakeRoom", color: "primary", destination: pyramidCommands });
+                    this.statusBar.addActionButton(_("Cancel"), function () {
+                        _this.pyramidChoiceCardId = null;
+                        _this.restoreServerGameState();
+                        _this.pyramidStock.unselectAll(true);
+                        _this.pyramidStock.setSelectionMode("single", _this.takeablePyramidCards);
+                    }, { id: "btnCancelPyramidChoice", color: "secondary", destination: pyramidCommands });
+                    break;
+                }
+                case "client_relicChoice": {
+                    var cardId_2 = Number((_e = args === null || args === void 0 ? void 0 : args.cardId) !== null && _e !== void 0 ? _e : (_f = args === null || args === void 0 ? void 0 : args.args) === null || _f === void 0 ? void 0 : _f.cardId);
+                    var selectedCard_2 = this.relicStock.getCards().find(function (card) { return card.id === cardId_2; });
+                    if (selectedCard_2 == null) {
+                        this.relicChoiceCardId = null;
+                        this.restoreServerGameState();
+                        break;
+                    }
+                    var relicCommands = document.getElementById("relic-card-commands");
+                    this.cardManager.getCardElement(selectedCard_2).appendChild(relicCommands);
+                    if (!selectedCard_2.used) {
+                        this.statusBar.addActionButton(_("Play Relic"), function () { return _this.chooseRelicAction("actPlayRelic", selectedCard_2.id); }, { id: "btnUseRelic", color: "primary", destination: relicCommands });
+                    }
+                    this.statusBar.addActionButton(_("Discard for new turn"), function () { return _this.chooseRelicAction("actTurnDiscardRelic", selectedCard_2.id); }, { id: "btnDiscardRelicForNewTurn", color: "secondary", destination: relicCommands });
+                    this.statusBar.addActionButton(_("Cancel"), function () {
+                        _this.relicChoiceCardId = null;
+                        _this.restoreServerGameState();
+                        _this.relicStock.unselectAll(true);
+                        _this.relicStock.setSelectionMode("single");
+                    }, { id: "btnCancelRelicChoice", color: "secondary", destination: relicCommands });
                     break;
                 }
                 case "playerPlayingRelic": {
@@ -460,31 +479,45 @@ var dicepyramid = /** @class */ (function () {
                     }
                     break;
                 }
+                case "client_discardRelicChoice": {
+                    var cardId_3 = Number((_g = args === null || args === void 0 ? void 0 : args.cardId) !== null && _g !== void 0 ? _g : (_h = args === null || args === void 0 ? void 0 : args.args) === null || _h === void 0 ? void 0 : _h.cardId);
+                    var selectedCard_3 = this.relicStock.getCards().find(function (card) { return card.id === cardId_3; });
+                    if (selectedCard_3 == null) {
+                        this.discardRelicChoiceCardId = null;
+                        this.restoreServerGameState();
+                        break;
+                    }
+                    var relicCommands = document.getElementById("relic-card-commands");
+                    this.cardManager.getCardElement(selectedCard_3).appendChild(relicCommands);
+                    this.statusBar.addActionButton(_("Discard"), function () { return _this.chooseForcedRelicDiscard(selectedCard_3.id); }, { id: "btnDiscardRelic", color: "primary", destination: relicCommands });
+                    this.statusBar.addActionButton(_("Cancel"), function () {
+                        _this.discardRelicChoiceCardId = null;
+                        _this.restoreServerGameState();
+                        _this.relicStock.unselectAll(true);
+                        _this.relicStock.setSelectionMode("single");
+                    }, { id: "btnCancelDiscardRelicChoice", color: "secondary", destination: relicCommands });
+                    break;
+                }
                 case "playerDiscardRelic": {
                     document.getElementById("relics").classList.add("expanded");
-                    // Relic Button
-                    this.statusBar.addActionButton(_("Discard"), function () {
-                        var _a;
-                        var selectedCard = _this.relicStock.getSelection()[0];
-                        (_a = _this
-                            .bgaPerformAction("actDiscardRelic", {
-                            cardId: selectedCard.id,
-                        })) === null || _a === void 0 ? void 0 : _a.then(function () { return document.getElementById("relics").classList.remove("expanded"); });
-                    }, {
-                        id: "btnDiscardRelic",
-                        color: "primary",
-                        classes: "",
-                        destination: document.getElementById("relic-card-commands"),
-                    });
                     // Relics
                     this.relicStock.setSelectionMode("single");
                     this.relicStock.onSelectionChange = function (selection) {
                         if (selection.length > 0) {
-                            _this.cardManager.getCardElement(selection[0]).appendChild(document.getElementById("relic-card-commands"));
                             deselectDice();
                             deselectPyramidCards();
+                            _this.discardRelicChoiceCardId = selection[0].id;
+                            _this.setClientState("client_discardRelicChoice", {
+                                descriptionmyturn: _("Confirm this relic discard"),
+                                args: { cardId: selection[0].id },
+                            });
                         }
                         else {
+                            if (_this.discardRelicChoiceCardId != null) {
+                                _this.discardRelicChoiceCardId = null;
+                                _this.restoreServerGameState();
+                                _this.relicStock.setSelectionMode("single");
+                            }
                             document.getElementById("table").appendChild(document.getElementById("relic-card-commands"));
                         }
                     };
@@ -514,6 +547,25 @@ var dicepyramid = /** @class */ (function () {
         var _a;
         if (enabled === void 0) { enabled = true; }
         (_a = document.getElementById("btnGiveUp")) === null || _a === void 0 ? void 0 : _a.classList.toggle("disabled", !enabled);
+    };
+    dicepyramid.prototype.chooseRelicAction = function (action, cardId) {
+        var _a;
+        this.relicChoiceCardId = null;
+        this.restoreServerGameState();
+        (_a = this
+            .bgaPerformAction(action, { cardId: cardId })) === null || _a === void 0 ? void 0 : _a.then(function () { return document.getElementById("relics").classList.remove("expanded"); });
+    };
+    dicepyramid.prototype.choosePyramidCard = function (cardId) {
+        this.pyramidChoiceCardId = null;
+        this.restoreServerGameState();
+        this.bgaPerformAction("actTakeRoom", { cardId: cardId });
+    };
+    dicepyramid.prototype.chooseForcedRelicDiscard = function (cardId) {
+        var _a;
+        this.discardRelicChoiceCardId = null;
+        this.restoreServerGameState();
+        (_a = this
+            .bgaPerformAction("actDiscardRelic", { cardId: cardId })) === null || _a === void 0 ? void 0 : _a.then(function () { return document.getElementById("relics").classList.remove("expanded"); });
     };
     dicepyramid.prototype.setDiceValues = function (dice, animatedDiceIds, effect) {
         var _this = this;
@@ -618,10 +670,11 @@ var dicepyramid = /** @class */ (function () {
         this.notif_reRoll(e);
     };
     dicepyramid.prototype.notif_reRoll = function (e) {
-        var _a;
+        var _a, _b;
         console.log("notif_reRoll", e);
         this.clearSelectedDice();
         this.setDiceValues(e.args.dice, e.args.rolledDiceIds);
+        this.takeablePyramidCards = (_a = e.args.takeableCards) !== null && _a !== void 0 ? _a : [];
         this.pyramidStock.setSelectableCards(e.args.takeableCards);
         var btn = document.getElementById("btnRerollSelectedDice");
         if (btn) {
@@ -632,7 +685,7 @@ var dicepyramid = /** @class */ (function () {
         if (!e.args.rerolls) {
             this.disableDiceSelection();
         }
-        this.enableDefeatButton(!e.args.rerolls && this.relicStock.getCards().length == 0 && !((_a = e.args.takeableCards) === null || _a === void 0 ? void 0 : _a.length));
+        this.enableDefeatButton(!e.args.rerolls && this.relicStock.getCards().length == 0 && !((_b = e.args.takeableCards) === null || _b === void 0 ? void 0 : _b.length));
     };
     dicepyramid.prototype.notif_takeRoom = function (e) {
         console.log("notif_takeRoom", e);
@@ -649,6 +702,7 @@ var dicepyramid = /** @class */ (function () {
             this.setDiceValues(e.args.dice, e.args.affectedDiceIds, e.args.diceAction === "reroll" ? "rollOutPauseAndBack" : "turn");
         }
         if (e.args.takeableCards) {
+            this.takeablePyramidCards = e.args.takeableCards;
             this.pyramidStock.setSelectableCards(e.args.takeableCards);
         }
         if (e.args.relicCard) {

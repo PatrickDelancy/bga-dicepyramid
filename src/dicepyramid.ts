@@ -28,6 +28,10 @@ class dicepyramid implements Game {
   private diceManager: DiceManager<Die>;
   private diceStock: DiceStock<Die>;
   private diceRollVersion = 0;
+  private pyramidChoiceCardId: number | null = null;
+  private takeablePyramidCards: Card[] = [];
+  private relicChoiceCardId: number | null = null;
+  private discardRelicChoiceCardId: number | null = null;
 
   public CARDINFO: Record<number, ICardInfo>;
 
@@ -223,8 +227,12 @@ class dicepyramid implements Game {
       case "playerPlayingRelic":
       default:
         this.disableDiceSelection();
-        this.pyramidStock.setSelectionMode("none");
-        this.relicStock.setSelectionMode("none");
+        if (this.pyramidChoiceCardId == null) {
+          this.pyramidStock.setSelectionMode("none");
+        }
+        if (this.relicChoiceCardId == null && this.discardRelicChoiceCardId == null) {
+          this.relicStock.setSelectionMode("none");
+        }
 
         document
           .getElementById("table")
@@ -280,6 +288,7 @@ class dicepyramid implements Game {
           break;
         }
         case "playerTurn": {
+          this.takeablePyramidCards = args.takeableCards ?? [];
           (this as any).statusBar.addActionButton(
             _("End Game (defeat)"),
             () => {
@@ -340,18 +349,21 @@ class dicepyramid implements Game {
           );
 
           // Pyramid
-          this.pyramidStock.setSelectionMode("single", args.takeableCards);
+          this.pyramidStock.setSelectionMode("single", this.takeablePyramidCards);
           this.pyramidStock.onSelectionChange = (selection: Card[]) => {
-            document.getElementById("btnTakeRoom").classList.toggle("disabled", !selection.length);
-
             if (selection.length > 0) {
-              this.cardManager
-                .getCardElement(selection[0])
-                .appendChild(document.getElementById("pyramid-card-commands"));
-
               deselectDice();
               deselectRelicCards();
+              this.pyramidChoiceCardId = selection[0].id;
+              (this as any).setClientState("client_pyramidChoice", {
+                descriptionmyturn: _("Confirm this room"),
+                args: { cardId: selection[0].id },
+              });
             } else {
+              if (this.pyramidChoiceCardId != null) {
+                this.pyramidChoiceCardId = null;
+                (this as any).restoreServerGameState();
+              }
               document.getElementById("table").appendChild(document.getElementById("pyramid-card-commands"));
             }
           };
@@ -360,72 +372,85 @@ class dicepyramid implements Game {
           this.relicStock.setSelectionMode("single");
           this.relicStock.onSelectionChange = (selection: Card[]) => {
             if (selection.length > 0) {
-              this.cardManager.getCardElement(selection[0]).appendChild(document.getElementById("relic-card-commands"));
-
               deselectDice();
               deselectPyramidCards();
+              this.relicChoiceCardId = selection[0].id;
+              (this as any).setClientState("client_relicChoice", {
+                descriptionmyturn: _("Choose what to do with this relic"),
+                args: { cardId: selection[0].id },
+              });
             } else {
+              if (this.relicChoiceCardId != null) {
+                this.relicChoiceCardId = null;
+                (this as any).restoreServerGameState();
+                this.relicStock.setSelectionMode("single");
+              }
               document.getElementById("table").appendChild(document.getElementById("relic-card-commands"));
             }
           };
 
-          // Pyramid Button
+          break;
+        }
+        case "client_pyramidChoice": {
+          const cardId = Number(args?.cardId ?? args?.args?.cardId);
+          const selectedCard = this.pyramidStock.getCards().find((card) => card.id === cardId);
+          if (selectedCard == null) {
+            this.pyramidChoiceCardId = null;
+            (this as any).restoreServerGameState();
+            break;
+          }
+          const pyramidCommands = document.getElementById("pyramid-card-commands");
+          this.cardManager.getCardElement(selectedCard).appendChild(pyramidCommands);
+
           (this as any).statusBar.addActionButton(
             _("Complete Room"),
-            () => {
-              let selectedCard = this.pyramidStock.getSelection()[0];
-              (this as any).bgaPerformAction("actTakeRoom", {
-                cardId: selectedCard.id,
-              });
-            },
-            {
-              id: "btnTakeRoom",
-              color: "primary",
-              classes: "",
-              destination: document.getElementById("pyramid-card-commands"),
-            }
+            () => this.choosePyramidCard(selectedCard.id),
+            { id: "btnTakeRoom", color: "primary", destination: pyramidCommands }
           );
-
-          // Relic Buttons
-          (this as any).statusBar.addActionButton(_("Used"), () => { }, {
-            id: "btnUsed",
-            color: "gray",
-            classes: "disabled",
-            destination: document.getElementById("relic-card-commands"),
-          });
           (this as any).statusBar.addActionButton(
-            _("Use Relic"),
+            _("Cancel"),
             () => {
-              let selectedCard = this.relicStock.getSelection()[0];
-              (this as any)
-                .bgaPerformAction("actPlayRelic", {
-                  cardId: selectedCard.id,
-                })
-                ?.then(() => document.getElementById("relics").classList.remove("expanded"));
+              this.pyramidChoiceCardId = null;
+              (this as any).restoreServerGameState();
+              this.pyramidStock.unselectAll(true);
+              this.pyramidStock.setSelectionMode("single", this.takeablePyramidCards);
             },
-            {
-              id: "btnUseRelic",
-              color: "primary",
-              classes: "",
-              destination: document.getElementById("relic-card-commands"),
-            }
+            { id: "btnCancelPyramidChoice", color: "secondary", destination: pyramidCommands }
           );
+          break;
+        }
+        case "client_relicChoice": {
+          const cardId = Number(args?.cardId ?? args?.args?.cardId);
+          const selectedCard = this.relicStock.getCards().find((card) => card.id === cardId);
+          if (selectedCard == null) {
+            this.relicChoiceCardId = null;
+            (this as any).restoreServerGameState();
+            break;
+          }
+          const relicCommands = document.getElementById("relic-card-commands");
+          this.cardManager.getCardElement(selectedCard).appendChild(relicCommands);
+
+          if (!selectedCard.used) {
+            (this as any).statusBar.addActionButton(
+              _("Play Relic"),
+              () => this.chooseRelicAction("actPlayRelic", selectedCard.id),
+              { id: "btnUseRelic", color: "primary", destination: relicCommands }
+            );
+          }
           (this as any).statusBar.addActionButton(
             _("Discard for new turn"),
+            () => this.chooseRelicAction("actTurnDiscardRelic", selectedCard.id),
+            { id: "btnDiscardRelicForNewTurn", color: "secondary", destination: relicCommands }
+          );
+          (this as any).statusBar.addActionButton(
+            _("Cancel"),
             () => {
-              let selectedCard = this.relicStock.getSelection()[0];
-              (this as any)
-                .bgaPerformAction("actTurnDiscardRelic", {
-                  cardId: selectedCard.id,
-                })
-                ?.then(() => document.getElementById("relics").classList.remove("expanded"));
+              this.relicChoiceCardId = null;
+              (this as any).restoreServerGameState();
+              this.relicStock.unselectAll(true);
+              this.relicStock.setSelectionMode("single");
             },
-            {
-              id: "btnDiscardRelicForNewTurn",
-              color: "primary",
-              classes: "",
-              destination: document.getElementById("relic-card-commands"),
-            }
+            { id: "btnCancelRelicChoice", color: "secondary", destination: relicCommands }
           );
           break;
         }
@@ -548,37 +573,54 @@ class dicepyramid implements Game {
           }
           break;
         }
-        case "playerDiscardRelic": {
-          document.getElementById("relics").classList.add("expanded");
+        case "client_discardRelicChoice": {
+          const cardId = Number(args?.cardId ?? args?.args?.cardId);
+          const selectedCard = this.relicStock.getCards().find((card) => card.id === cardId);
+          if (selectedCard == null) {
+            this.discardRelicChoiceCardId = null;
+            (this as any).restoreServerGameState();
+            break;
+          }
+          const relicCommands = document.getElementById("relic-card-commands");
+          this.cardManager.getCardElement(selectedCard).appendChild(relicCommands);
 
-          // Relic Button
           (this as any).statusBar.addActionButton(
             _("Discard"),
-            () => {
-              let selectedCard = this.relicStock.getSelection()[0];
-              (this as any)
-                .bgaPerformAction("actDiscardRelic", {
-                  cardId: selectedCard.id,
-                })
-                ?.then(() => document.getElementById("relics").classList.remove("expanded"));
-            },
-            {
-              id: "btnDiscardRelic",
-              color: "primary",
-              classes: "",
-              destination: document.getElementById("relic-card-commands"),
-            }
+            () => this.chooseForcedRelicDiscard(selectedCard.id),
+            { id: "btnDiscardRelic", color: "primary", destination: relicCommands }
           );
+          (this as any).statusBar.addActionButton(
+            _("Cancel"),
+            () => {
+              this.discardRelicChoiceCardId = null;
+              (this as any).restoreServerGameState();
+              this.relicStock.unselectAll(true);
+              this.relicStock.setSelectionMode("single");
+            },
+            { id: "btnCancelDiscardRelicChoice", color: "secondary", destination: relicCommands }
+          );
+          break;
+        }
+        case "playerDiscardRelic": {
+          document.getElementById("relics").classList.add("expanded");
 
           // Relics
           this.relicStock.setSelectionMode("single");
           this.relicStock.onSelectionChange = (selection: Card[]) => {
             if (selection.length > 0) {
-              this.cardManager.getCardElement(selection[0]).appendChild(document.getElementById("relic-card-commands"));
-
               deselectDice();
               deselectPyramidCards();
+              this.discardRelicChoiceCardId = selection[0].id;
+              (this as any).setClientState("client_discardRelicChoice", {
+                descriptionmyturn: _("Confirm this relic discard"),
+                args: { cardId: selection[0].id },
+              });
             } else {
+              if (this.discardRelicChoiceCardId != null) {
+                this.discardRelicChoiceCardId = null;
+                (this as any).restoreServerGameState();
+                this.relicStock.setSelectionMode("single");
+              }
               document.getElementById("table").appendChild(document.getElementById("relic-card-commands"));
             }
           };
@@ -609,6 +651,28 @@ class dicepyramid implements Game {
 
   public enableDefeatButton(enabled = true) {
     document.getElementById("btnGiveUp")?.classList.toggle("disabled", !enabled);
+  }
+
+  private chooseRelicAction(action: "actPlayRelic" | "actTurnDiscardRelic", cardId: number) {
+    this.relicChoiceCardId = null;
+    (this as any).restoreServerGameState();
+    (this as any)
+      .bgaPerformAction(action, { cardId })
+      ?.then(() => document.getElementById("relics").classList.remove("expanded"));
+  }
+
+  private choosePyramidCard(cardId: number) {
+    this.pyramidChoiceCardId = null;
+    (this as any).restoreServerGameState();
+    (this as any).bgaPerformAction("actTakeRoom", { cardId });
+  }
+
+  private chooseForcedRelicDiscard(cardId: number) {
+    this.discardRelicChoiceCardId = null;
+    (this as any).restoreServerGameState();
+    (this as any)
+      .bgaPerformAction("actDiscardRelic", { cardId })
+      ?.then(() => document.getElementById("relics").classList.remove("expanded"));
   }
 
   public setDiceValues(
@@ -732,6 +796,7 @@ class dicepyramid implements Game {
 
     this.clearSelectedDice();
     this.setDiceValues(e.args.dice, e.args.rolledDiceIds);
+    this.takeablePyramidCards = e.args.takeableCards ?? [];
     this.pyramidStock.setSelectableCards(e.args.takeableCards);
 
     let btn = document.getElementById("btnRerollSelectedDice");
@@ -766,6 +831,7 @@ class dicepyramid implements Game {
       );
     }
     if (e.args.takeableCards) {
+      this.takeablePyramidCards = e.args.takeableCards;
       this.pyramidStock.setSelectableCards(e.args.takeableCards);
     }
     if (e.args.relicCard) {

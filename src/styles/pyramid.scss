@@ -36,6 +36,10 @@
       margin-top: calc(-1 * var(--row-height));
       position: absolute;
 
+      &:not(:has(> .bga-cards_card)) {
+        pointer-events: none;
+      }
+
       // top row
       &[data-slot-id="0"] {
         top: calc(var(--row-height) * 0);

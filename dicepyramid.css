@@ -484,6 +484,9 @@
   margin-top: calc(-1 * var(--row-height));
   position: absolute;
 }
+.pyramid .card-stock .pyramid-slot:not(:has(> .bga-cards_card)) {
+  pointer-events: none;
+}
 .pyramid .card-stock .pyramid-slot[data-slot-id="0"] {
   top: calc(var(--row-height) * 0);
   left: calc(var(--col-width) * 4);
