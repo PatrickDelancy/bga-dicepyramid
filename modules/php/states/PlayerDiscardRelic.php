@@ -15,7 +15,7 @@ trait StatePlayerDiscardRelicTrait
     {
         $card = $this->getCard($cardId);
         if ($card['location'] != 'relics')
-            throw new \BgaUserException(self::_('You cannot discard a relic you have not acquired yet'));
+            throw new \BgaUserException(clienttranslate('You cannot discard a relic you have not acquired yet'));
 
         $this->cards->moveCard($card['id'], 'discard');
 

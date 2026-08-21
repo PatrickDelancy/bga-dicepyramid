@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace Bga\Games\DicePyramid;
 
-require_once(APP_GAMEMODULE_PATH . "module/table/table.game.php");
 require_once("Players.php");
 require_once("Cards.php");
 require_once("Dice.php");
@@ -32,7 +31,7 @@ require_once("states/EndTurn.php");
 require_once("states/PlayerPlayingRelic.php");
 require_once("states/PlayerDiscardRelic.php");
 
-class Game extends \Table
+class Game extends \Bga\GameFramework\Table
 {
     use PlayersTrait;
     use CardsTrait;
@@ -65,8 +64,7 @@ class Game extends \Table
             "rule_faceup" => 130,
         ]);
 
-        $this->cards = $this->getNew("module.common.deck");
-        $this->cards->init("card");
+        $this->cards = $this->bga->deckFactory->createDeck("card");
     }
 
     /**
@@ -154,16 +152,6 @@ class Game extends \Table
     }
 
     /**
-     * Returns the game name.
-     *
-     * IMPORTANT: Please do not modify.
-     */
-    protected function getGameName()
-    {
-        return "dicepyramid";
-    }
-
-    /**
      * This method is called only once, when a new game is launched. In this method, you must setup the game
      *  according to the game rules, so that the game is ready to be played.
      */
@@ -227,17 +215,15 @@ class Game extends \Table
         }
 
         $this->cards->createCards($cards, 'deck');
+        $this->setupPyramid();
         $this->rollDice();
 
         // Activate first player once everything has been initialized and ready.
         $this->activeNextPlayer();
 
         $this->dbSetScore($this->getActivePlayerId(), -30);
-    }
 
-    protected function dbSetScore($player_id, $count)
-    {
-        $this->DbQuery("UPDATE player SET player_score='$count' WHERE player_id='$player_id'");
+        return 10;
     }
 
     /**

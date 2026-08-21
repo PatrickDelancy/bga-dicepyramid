@@ -6,15 +6,15 @@ trait PlayersTrait
 {
     function dbGetScore($player_id)
     {
-        return $this->getUniqueValueFromDB("SELECT player_score FROM player WHERE player_id='$player_id'");
+        return $this->bga->playerScore->get($player_id);
     }
     function dbSetScore($player_id, $count)
     {
-        $this->DbQuery("UPDATE player SET player_score='$count' WHERE player_id='$player_id'");
+        $this->bga->playerScore->set($player_id, $count);
     }
     function dbSetAuxScore($player_id, $score)
     {
-        $this->DbQuery("UPDATE player SET player_score_aux=$score WHERE player_id='$player_id'");
+        $this->bga->playerScoreAux->set($player_id, $score);
     }
     function dbIncScore($player_id, $inc)
     {

@@ -279,6 +279,9 @@
   top: 0;
   transform: rotate(180deg);
 }
+.playing-relic {
+  max-height: calc(var(--card-height) / 2);
+}
 
 .panels_float #scroll-to-dice {
   display: none;

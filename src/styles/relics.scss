@@ -133,4 +133,6 @@
 
 .playing-relic {
   @include half-relic();
+
+  max-height: calc(var(--card-height) / 2);
 }

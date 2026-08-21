@@ -50,10 +50,7 @@
 
 //    !! It is not a good idea to modify this file when a game is running !!
 
-if (!defined('ST_GAME_SETUP')) {
-    define('ST_GAME_SETUP', 1);
-    define('ST_SETUP_PYRAMID', 2);
-
+if (!defined('ST_PLAYER_BEFORE_INITIAL_ROLL')) {
     define('ST_PLAYER_BEFORE_INITIAL_ROLL', 10);
     define('ST_INITIAL_DICE_ROLL', 11);
     define('ST_PLAYER_TURN', 12);
@@ -63,25 +60,9 @@ if (!defined('ST_GAME_SETUP')) {
     define('ST_PLAYER_DISCARD_RELIC_FOR_NEW_TURN', 16);
     define('ST_END_TURN', 19);
 
-    define('ST_GAME_END', 99);
 }
 
 $machinestates = [
-
-    ST_GAME_SETUP => [
-        "name" => "gameSetup",
-        "type" => "manager",
-        "action" => "stGameSetup",
-        "transitions" => ["" => ST_SETUP_PYRAMID]
-    ],
-    ST_SETUP_PYRAMID => [
-        "name" => "setupPyramid",
-        "type" => "game",
-        "action" => "stSetupPyramid",
-        "args" => "argSetupPyramid",
-        "transitions" => ["" => ST_PLAYER_BEFORE_INITIAL_ROLL]
-    ],
-
     ST_PLAYER_BEFORE_INITIAL_ROLL => [
         "name" => "playerBeforeInitialRoll",
         "description" => clienttranslate('${actplayer} is starting a new turn and must roll the dice'),
@@ -123,7 +104,7 @@ $machinestates = [
             "discardRelic" => ST_PLAYER_DISCARD_RELIC_FOR_NEW_TURN,
             "forcedDiscardRelic" => ST_PLAYER_DISCARD_RELIC_TO_LIMIT,
             "endTurn" => ST_END_TURN,
-            "endGame" => ST_GAME_END,
+            "endGame" => 99,
         ]
     ],
 
@@ -178,17 +159,7 @@ $machinestates = [
         "type" => "game",
         "action" => "stEndTurn",
         "updateGameProgression" => true,
-        "transitions" => ["endGame" => ST_GAME_END, "nextTurn" => ST_PLAYER_BEFORE_INITIAL_ROLL]
-    ],
-
-    // Final state.
-    // Please do not modify (and do not overload action/args methods).
-    ST_GAME_END => [
-        "name" => "gameEnd",
-        "description" => clienttranslate("End of game"),
-        "type" => "manager",
-        "action" => "stGameEnd",
-        "args" => "argGameEnd"
+        "transitions" => ["endGame" => 99, "nextTurn" => ST_PLAYER_BEFORE_INITIAL_ROLL]
     ]
 
 ];

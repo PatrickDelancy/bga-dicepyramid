@@ -4,14 +4,7 @@ namespace Bga\Games\DicePyramid;
 
 trait StateGameSetupPyramidTrait
 {
-    public function argSetupPyramid()
-    {
-        return [
-            'pyramid' => $this->getCardsInLocation('pyramid')
-        ];
-    }
-
-    public function stSetupPyramid(): void
+    protected function setupPyramid(): void
     {
         $greatPyramid = $this->getGameStateValue('rule_greatpyramid') == 1;
         $faceUp = $this->getGameStateValue('rule_faceup') == 1;
@@ -47,10 +40,5 @@ trait StateGameSetupPyramidTrait
             $this->cards->insertCardOnExtremePosition($card['id'], 'pyramid', true);
         }
 
-        $this->notifyAllPlayers('pyramidSetup', clienttranslate('Pyramid setup'), [
-            "cards" => array_map(fn($c) => $c['flipped'] ? $c : $this->cardIdOnly($c), $this->getCardsInLocation('pyramid'))
-        ]);
-
-        $this->gamestate->nextState("");
     }
 }

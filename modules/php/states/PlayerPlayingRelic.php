@@ -23,9 +23,9 @@ trait StatePlayerPlayingRelicTrait
     {
         $card = $this->getCard($this->getActiveRelicId());
         if ($card['location'] != 'relics')
-            throw new \BgaUserException(self::_('You can only play relics you have acquired'));
+            throw new \BgaUserException(clienttranslate('You can only play relics you have acquired'));
         if ($card['used'])
-            throw new \BgaUserException(self::_('This relic has already been used this turn'));
+            throw new \BgaUserException(clienttranslate('This relic has already been used this turn'));
 
         $dice = $this->getDice();
         $diceIdArray = array_map(fn($id) => intval($id), explode(',', $diceIds));

@@ -19,7 +19,7 @@ trait StatePlayerTurnTrait
     {
         $rerolls = $this->globals->get('rerolls');
         if ($rerolls <= 0) {
-            throw new \BgaUserException(self::_('No more rerolls allowed'));
+            throw new \BgaUserException(clienttranslate('No more rerolls allowed'));
         }
 
         $diceIdArray = array_map('intval', explode(',', $diceIds));
@@ -43,7 +43,7 @@ trait StatePlayerTurnTrait
 
         if (!$this->canTakeRoomCard($card, $dice)) {
             throw new \BgaUserException(sprintf(
-                self::_('The room %s cannot be completed with the dice %s'),
+                clienttranslate('The room %s cannot be completed with the dice %s'),
                 $card['name'],
                 implode(', ', array_map(fn($d) => $d['value'], $dice))
             ));
@@ -81,13 +81,13 @@ trait StatePlayerTurnTrait
     {
         $card = $this->getCard($cardId);
         if ($card['location'] != 'relics')
-            throw new \BgaUserException(self::_('You can only play relics you have acquired'));
+            throw new \BgaUserException(clienttranslate('You can only play relics you have acquired'));
         if ($card['used'])
-            throw new \BgaUserException(self::_('This relic has already been used this turn'));
+            throw new \BgaUserException(clienttranslate('This relic has already been used this turn'));
 
         switch ($card['type']) {
             case CARD_2_TREASURE_CHAMBER:
-                throw new \BgaUserException(self::_('Ankh cannot be played as a relic'));
+                throw new \BgaUserException(clienttranslate('Ankh cannot be played as a relic'));
 
             default:
                 $this->setActiveRelicId($card['id']);
@@ -108,7 +108,7 @@ trait StatePlayerTurnTrait
     {
         $card = $this->getCard($cardId);
         if ($card['location'] != 'relics')
-            throw new \BgaUserException(self::_('You cannot discard a relic you have not acquired yet'));
+            throw new \BgaUserException(clienttranslate('You cannot discard a relic you have not acquired yet'));
 
         $this->cards->moveCard($card['id'], 'discard');
 
