@@ -1,4 +1,4 @@
-.card {
+.bga-cards_card {
   border-radius: var(--border-radius);
   position: relative;
 
@@ -15,20 +15,20 @@
     z-index: 1;
   }
 
-  .card-sides {
+  .bga-cards_card-sides {
     border: 1px solid black;
     border-radius: var(--border-radius);
     // overflow: hidden;
     // z-index: 0;
 
-    .card-side {
+    .bga-cards_card-side {
       background-image: url(img/cards.jpg);
 
-      &.front {
+      &.dicepyramid-card-front {
         border-radius: var(--border-radius);
         text-align: center;
       }
-      &.back {
+      &.dicepyramid-card-back {
         background-position: 100% 0;
         border-radius: var(--border-radius);
       }

@@ -12,22 +12,22 @@
     padding-top: var(--row-height);
 
     @for $i from 1 through 2 {
-      &:has([data-slot-id="#{$i}"] > .card) {
+      &:has([data-slot-id="#{$i}"] > .bga-cards_card) {
         height: calc(2 * var(--row-height));
       }
     }
     @for $i from 3 through 5 {
-      &:has([data-slot-id="#{$i}"] > .card) {
+      &:has([data-slot-id="#{$i}"] > .bga-cards_card) {
         height: calc(3 * var(--row-height));
       }
     }
     @for $i from 6 through 9 {
-      &:has([data-slot-id="#{$i}"] > .card) {
+      &:has([data-slot-id="#{$i}"] > .bga-cards_card) {
         height: calc(4 * var(--row-height));
       }
     }
     @for $i from 10 through 15 {
-      &:has([data-slot-id="#{$i}"] > .card) {
+      &:has([data-slot-id="#{$i}"] > .bga-cards_card) {
         height: calc(5 * var(--row-height));
       }
     }

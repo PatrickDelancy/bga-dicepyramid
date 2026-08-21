@@ -8,11 +8,16 @@ declare function _(str: string): string;
 declare function __(site: string, str: string): string;
 declare function $(text: string | Element): HTMLElement;
 declare function bga_format(text: string, replacements: object): string;
+declare function getLibUrl(library: string, version: string): string;
 
 declare const define;
 declare const ebg;
 declare const dojo;
 declare const dijit;
+interface Window {
+  BgaAnimations: typeof BgaAnimations;
+  BgaCards: typeof BgaCards;
+}
 declare type eventhandler = (event?: any) => void;
 
 type ElementOrId = Element | string;
@@ -184,6 +189,7 @@ declare class GameGui {
     args?: object,
     options?: { lock?: boolean; checkAction?: boolean; checkPossibleActions?: boolean }
   ): Promise<void>;
+  bgaAnimationsActive(): boolean;
   connect(node: ElementOrId, ontype: string, handler: any): void;
   disconnect(node: ElementOrId, ontype: string): void;
   connectClass(cls: string, ontype: string, handler: any): void;

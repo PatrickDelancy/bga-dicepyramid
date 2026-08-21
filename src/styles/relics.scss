@@ -1,13 +1,14 @@
 @mixin half-relic {
-  .card {
+  .bga-cards_card {
     height: calc(var(--card-height) / 2);
     overflow: hidden;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     mask: var(--fadeoutmask);
 
-    .card-sides {
+    .bga-cards_card-sides {
       height: var(--card-height);
+      top: 0;
       transform: rotate(180deg);
     }
   }
@@ -57,7 +58,7 @@
       }
     }
 
-    .card {
+    .bga-cards_card {
       margin-top: -80px;
     }
 
@@ -110,13 +111,13 @@
     margin: 10px;
   }
 
-  .card {
-    .card-sides {
+  .bga-cards_card {
+    .bga-cards_card-sides {
       transform: rotate(180deg);
     }
 
     &.used {
-      .card-sides {
+      .bga-cards_card-sides {
         opacity: 0.6;
       }
       #btnUsed {

@@ -11,246 +11,6 @@
  * dicepyramid.css
  *
  */
-body > .card {
-  position: absolute;
-  left: -9999px;
-  top: -9999px;
-}
-
-.card {
-  flex-shrink: 0;
-}
-
-.card[data-side=back] .card-sides {
-  transform: rotateY(180deg);
-}
-
-.card .card-sides {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.5s;
-}
-
-.card .card-sides .card-side {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transform-style: preserve-3d;
-  -webkit-backface-visibility: hidden; /* Safari */
-  backface-visibility: hidden;
-  transform-origin: center center;
-  box-shadow: 1px 1px 2px 1px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-
-.card .card-sides .card-side.front > * {
-  pointer-events: none;
-  user-select: none;
-}
-
-.card .card-sides .card-side.back {
-  transform: rotateY(180deg);
-}
-
-.card .card-sides .card-side.back > * {
-  pointer-events: none;
-  user-select: none;
-}
-
-.card-stock .card.bga-cards_selectable-card:not(.bga-cards_disabled-card) {
-  cursor: pointer;
-}
-
-.card-stock .card.bga-cards_disabled-card {
-  cursor: not-allowed;
-  filter: contrast(0.6);
-}
-
-.card-stock.line-stock {
-  display: flex;
-  gap: var(--gap);
-  flex-wrap: var(--wrap);
-  flex-direction: var(--direction);
-}
-
-.card-stock.line-stock[data-center=true] {
-  justify-content: center;
-}
-
-.card-stock.slot-stock {
-  display: flex;
-  gap: var(--gap);
-  flex-wrap: var(--wrap);
-  flex-direction: var(--direction);
-}
-
-.card-stock.slot-stock[data-center=true] {
-  justify-content: center;
-}
-
-.card-stock.scrollable-stock {
-  display: flex;
-  gap: var(--button-gap);
-}
-
-.card-stock.scrollable-stock[data-scrollbar-visible=false] {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.card-stock.scrollable-stock[data-scrollbar-visible=false]::-webkit-scrollbar {
-  display: none;
-}
-
-.card-stock.scrollable-stock .scrollable-stock-inner {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: var(--gap);
-}
-
-.card-stock.scrollable-stock .scrollable-stock-inner[data-center=true] {
-  justify-content: center;
-}
-
-.card-stock.hand-stock {
-  display: flex;
-  justify-content: center;
-}
-
-.card-stock.hand-stock .card {
-  transform: translateY(calc(var(--card-shift) * var(--hand-stock-middle-index-abs))) rotate(calc(var(--hand-stock-middle-index) * var(--card-inclination)));
-}
-
-.card-stock.hand-stock .card:not(:first-child) {
-  margin-left: calc(-1 * var(--card-overlap));
-}
-
-.card-stock.manual-position-stock {
-  position: relative;
-}
-
-.card-stock.manual-position-stock .card {
-  position: absolute;
-}
-
-.card-stock.void-stock {
-  position: relative;
-}
-
-.card-stock.void-stock .card {
-  position: absolute;
-}
-
-.card-stock.deck {
-  position: relative;
-  width: var(--width);
-  height: var(--height);
-}
-
-.card-stock.deck > .card {
-  position: absolute;
-  top: calc(var(--thickness) * var(--xShadowShift) * -1);
-  left: calc(var(--thickness) * var(--yShadowShift) * -1);
-}
-
-.card-stock.deck > .card:first-child {
-  box-shadow: calc(var(--thickness) * var(--xShadowShift)) calc(var(--thickness) * var(--yShadowShift)) 0px 0px #111, calc(var(--thickness) * var(--xShadowShift)) calc(var(--thickness) * var(--yShadowShift)) 2px 1px rgba(0, 0, 0, 0.5);
-}
-
-.card-stock.deck[data-empty=true] > .card {
-  visibility: hidden;
-}
-
-.card-stock.deck[data-empty=true] .bga-cards_deck-counter.hide-when-empty {
-  display: none;
-}
-
-.bga-cards_deck-counter {
-  --bga-cards-deck-counter-size: 20px;
-  position: absolute;
-  z-index: 2;
-  width: var(--bga-cards-deck-counter-size);
-  height: var(--bga-cards-deck-counter-size);
-  left: calc(var(--bga-cards-deck-left) - var(--bga-cards-deck-counter-size) / 2);
-  top: calc(var(--bga-cards-deck-top) - var(--bga-cards-deck-counter-size) / 2);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  user-select: none;
-  pointer-events: none;
-}
-
-.bga-cards_deck-counter.round {
-  color: black;
-  background: white;
-  border-radius: 50%;
-  box-shadow: 0 0 2px 1px black;
-  font-size: 14px;
-}
-
-.bga-cards_deck-counter.text-shadow {
-  color: white;
-  text-shadow: 0 0 1px black, 0 0 2px black, 0 0 3px black, 0 0 4px black;
-  font-size: 20px;
-}
-
-.bga-cards_deck-counter.hidden {
-  display: none;
-}
-
-.card-stock.all-visible-deck {
-  position: absolute;
-  --tile-count: 1;
-  width: calc(var(--width) + (var(--tile-count) - 1) * var(--horizontal-shift));
-  height: calc(var(--height) + (var(--tile-count) - 1) * var(--vertical-shift));
-  transition: width 0.5s ease-in-out, height 0.5s ease-in-out, background-color 0.5s ease-in-out, box-shadow 0.5s ease-in-out;
-}
-
-.card-stock.all-visible-deck > .card {
-  position: absolute;
-  margin: 0;
-  transition: left 0.5s ease-in-out, top 0.5s ease-in-out;
-  top: calc(var(--vertical-shift) * var(--order));
-  left: calc(var(--horizontal-shift) * var(--order));
-}
-
-.card-stock.all-visible-deck.vertical:hover, .card-stock.all-visible-deck.vertical:active, .card-stock.all-visible-deck.vertical.opened {
-  height: calc((var(--height) + var(--vertical-shift)) * var(--tile-count) - var(--vertical-shift));
-  z-index: 1;
-}
-
-.card-stock.all-visible-deck.vertical:hover > .card, .card-stock.all-visible-deck.vertical:active > .card, .card-stock.all-visible-deck.vertical.opened > .card {
-  top: calc((var(--height) + var(--vertical-shift)) * var(--order));
-}
-
-.card-stock.all-visible-deck.horizontal:hover, .card-stock.all-visible-deck.horizontal:active, .card-stock.all-visible-deck.horizontal.opened {
-  width: calc((var(--width) + var(--horizontal-shift)) * var(--tile-count) - var(--horizontal-shift));
-  z-index: 1;
-}
-
-.card-stock.all-visible-deck.horizontal:hover > .card, .card-stock.all-visible-deck.horizontal:active > .card, .card-stock.all-visible-deck.horizontal.opened > .card {
-  left: calc((var(--width) + var(--horizontal-shift)) * var(--order));
-}
-
-.card-stock.all-visible-deck .bga-cards_deck-counter {
-  transition: left 0.5s ease-in-out, top 0.5s ease-in-out;
-}
-
-.card-stock.all-visible-deck[data-empty=true] > .card {
-  visibility: hidden;
-}
-
-.card-stock.all-visible-deck[data-empty=true] .bga-cards_deck-counter.hide-when-empty {
-  display: none;
-}
-
 @keyframes pulsate-selectable {
   50% {
     box-shadow: 0 0 10px 5px #5f9aff;
@@ -286,36 +46,36 @@ body > .card {
     opacity: 1;
   }
 }
-.card {
+.bga-cards_card {
   border-radius: var(--border-radius);
   position: relative;
   width: var(--card-width);
   height: var(--card-height);
 }
-.card.bga-cards_selectable-card {
+.bga-cards_card.bga-cards_selectable-card {
   animation: pulsate-selectable 1s ease-out infinite;
 }
-.card.bga-cards_selected-card {
+.bga-cards_card.bga-cards_selected-card {
   animation: none;
   box-shadow: 0 0 10px 5px #00c62d;
   z-index: 1;
 }
-.card .card-sides {
+.bga-cards_card .bga-cards_card-sides {
   border: 1px solid black;
   border-radius: var(--border-radius);
 }
-.card .card-sides .card-side {
+.bga-cards_card .bga-cards_card-sides .bga-cards_card-side {
   background-image: url(img/cards.jpg);
 }
-.card .card-sides .card-side.front {
+.bga-cards_card .bga-cards_card-sides .bga-cards_card-side.dicepyramid-card-front {
   border-radius: var(--border-radius);
   text-align: center;
 }
-.card .card-sides .card-side.back {
+.bga-cards_card .bga-cards_card-sides .bga-cards_card-side.dicepyramid-card-back {
   background-position: 100% 0;
   border-radius: var(--border-radius);
 }
-.card > .card-commands {
+.bga-cards_card > .card-commands {
   position: absolute;
   z-index: 1;
   top: 50%;
@@ -324,12 +84,12 @@ body > .card {
   text-align: center;
   cursor: default;
 }
-.card > .card-commands button {
+.bga-cards_card > .card-commands button {
   max-width: 95%;
   text-wrap: auto;
   margin: 3px 0px;
 }
-.card > .card-commands #btnUsed {
+.bga-cards_card > .card-commands #btnUsed {
   display: none;
 }
 
@@ -384,6 +144,12 @@ body > .card {
 }
 .action-button.attention.delayed-start {
   animation-delay: 5s;
+}
+
+#discard {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 #table {
@@ -447,7 +213,7 @@ body > .card {
 .panels_float .relics.pinned .pin {
   transform: rotate(0deg);
 }
-.panels_float .relics .card {
+.panels_float .relics .bga-cards_card {
   margin-top: -80px;
 }
 .panels_float .relics .relic-stock {
@@ -457,15 +223,16 @@ body > .card {
   flex-direction: column;
   margin-top: 105px;
 }
-.panels_float .relics:not(.expanded, .pinned) .relic-stock .card {
+.panels_float .relics:not(.expanded, .pinned) .relic-stock .bga-cards_card {
   height: calc(var(--card-height) / 2);
   overflow: hidden;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   mask: var(--fadeoutmask);
 }
-.panels_float .relics:not(.expanded, .pinned) .relic-stock .card .card-sides {
+.panels_float .relics:not(.expanded, .pinned) .relic-stock .bga-cards_card .bga-cards_card-sides {
   height: var(--card-height);
+  top: 0;
   transform: rotate(180deg);
 }
 .panels_float .relics.expanded, .panels_float .relics.pinned {
@@ -497,29 +264,30 @@ body > .card {
 .relics .card-stock {
   margin: 10px;
 }
-.relics .card .card-sides {
+.relics .bga-cards_card .bga-cards_card-sides {
   transform: rotate(180deg);
 }
-.relics .card.used .card-sides {
+.relics .bga-cards_card.used .bga-cards_card-sides {
   opacity: 0.6;
 }
-.relics .card.used #btnUsed {
+.relics .bga-cards_card.used #btnUsed {
   display: unset;
   cursor: not-allowed;
 }
-.relics .card.used #btnUseRelic {
+.relics .bga-cards_card.used #btnUseRelic {
   display: none;
 }
 
-.playing-relic .card {
+.playing-relic .bga-cards_card {
   height: calc(var(--card-height) / 2);
   overflow: hidden;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   mask: var(--fadeoutmask);
 }
-.playing-relic .card .card-sides {
+.playing-relic .bga-cards_card .bga-cards_card-sides {
   height: var(--card-height);
+  top: 0;
   transform: rotate(180deg);
 }
 
@@ -551,9 +319,6 @@ body > .card {
   flex-wrap: wrap;
   justify-content: center;
   padding: 5px;
-  border: 1px solid;
-  background-color: #e1a47f;
-  border-radius: 10px;
 }
 .dice-box[data-action=flip] .dice-slot.selected:after {
   content: "\f079";
@@ -566,6 +331,11 @@ body > .card {
 }
 .dice-box[data-action=turnupdown] .dice-slot.selected:after {
   content: "\e43c";
+}
+.dice-box {
+  border: 1px solid;
+  background-color: #e1a47f;
+  border-radius: 10px;
 }
 
 .dice-box-header {
@@ -665,49 +435,49 @@ body > .card {
   width: calc(10 * var(--col-width));
   padding-top: var(--row-height);
 }
-.pyramid .card-stock:has([data-slot-id="1"] > .card) {
+.pyramid .card-stock:has([data-slot-id="1"] > .bga-cards_card) {
   height: calc(2 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="2"] > .card) {
+.pyramid .card-stock:has([data-slot-id="2"] > .bga-cards_card) {
   height: calc(2 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="3"] > .card) {
+.pyramid .card-stock:has([data-slot-id="3"] > .bga-cards_card) {
   height: calc(3 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="4"] > .card) {
+.pyramid .card-stock:has([data-slot-id="4"] > .bga-cards_card) {
   height: calc(3 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="5"] > .card) {
+.pyramid .card-stock:has([data-slot-id="5"] > .bga-cards_card) {
   height: calc(3 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="6"] > .card) {
+.pyramid .card-stock:has([data-slot-id="6"] > .bga-cards_card) {
   height: calc(4 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="7"] > .card) {
+.pyramid .card-stock:has([data-slot-id="7"] > .bga-cards_card) {
   height: calc(4 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="8"] > .card) {
+.pyramid .card-stock:has([data-slot-id="8"] > .bga-cards_card) {
   height: calc(4 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="9"] > .card) {
+.pyramid .card-stock:has([data-slot-id="9"] > .bga-cards_card) {
   height: calc(4 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="10"] > .card) {
+.pyramid .card-stock:has([data-slot-id="10"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="11"] > .card) {
+.pyramid .card-stock:has([data-slot-id="11"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="12"] > .card) {
+.pyramid .card-stock:has([data-slot-id="12"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="13"] > .card) {
+.pyramid .card-stock:has([data-slot-id="13"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="14"] > .card) {
+.pyramid .card-stock:has([data-slot-id="14"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
-.pyramid .card-stock:has([data-slot-id="15"] > .card) {
+.pyramid .card-stock:has([data-slot-id="15"] > .bga-cards_card) {
   height: calc(5 * var(--row-height));
 }
 .pyramid .card-stock .pyramid-slot {

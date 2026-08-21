@@ -24,6 +24,7 @@ class dicepyramid implements Game {
   private relicStock: CardStock<Card>;
   private cardManager: CardManager<Card>;
   private playingRelicStock: CardStock<Card>;
+  private animationManager: BgaAnimations.Manager;
 
   public CARDINFO: Record<number, ICardInfo>;
 
@@ -34,7 +35,13 @@ class dicepyramid implements Game {
     // Example:
     // this.myGlobalValue = 0;
 
-    this.cardManager = new CardManager(this, {
+    this.animationManager = new BgaAnimations.Manager({
+      animationsActive: () => gameui.bgaAnimationsActive(),
+    });
+
+    this.cardManager = new BgaCards.Manager({
+      animationManager: this.animationManager,
+      type: "dicepyramid-card",
       getId: (card) => `card-${card.id}`,
       setupDiv: (card, div) => {
         if (card.flipped) div.classList.add(`flipped`);
@@ -55,7 +62,6 @@ class dicepyramid implements Game {
         }
       },
       setupBackDiv: (card, div) => {
-        //div.classList.add("card-back");
       },
       isCardVisible: (card) => Boolean(card.type),
       cardWidth: 140,
@@ -123,7 +129,7 @@ class dicepyramid implements Game {
       </div>`
     );
 
-    this.discardStock = new VoidStock(this.cardManager, document.getElementById("discard"));
+    this.discardStock = new BgaCards.VoidStock(this.cardManager, document.getElementById("discard"));
 
     document.getElementById("relic-header").addEventListener("click", (e) => {
       let el = document.getElementById("relics");
@@ -146,7 +152,7 @@ class dicepyramid implements Game {
       e.stopPropagation();
     });
 
-    this.pyramidStock = new SlotStock(this.cardManager, document.getElementById(`pyramid-stock`), {
+    this.pyramidStock = new BgaCards.SlotStock(this.cardManager, document.getElementById(`pyramid-stock`), {
       slotsIds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
       mapCardToSlot: (card) => card.location_arg,
       slotClasses: ["pyramid-slot"],
@@ -155,9 +161,9 @@ class dicepyramid implements Game {
     if (gamedatas.pyramid) {
       this.pyramidStock.addCards(gamedatas.pyramid);
     }
-    this.playingRelicStock = new LineStock(this.cardManager, document.getElementById("playing-relic"));
+    this.playingRelicStock = new BgaCards.LineStock(this.cardManager, document.getElementById("playing-relic"));
 
-    this.relicStock = new LineStock(this.cardManager, document.getElementById(`relic-stock`), { direction: "row" });
+    this.relicStock = new BgaCards.LineStock(this.cardManager, document.getElementById(`relic-stock`), { direction: "row" });
     if (gamedatas.relics) {
       this.relicStock.addCards(gamedatas.relics);
     }
@@ -191,7 +197,7 @@ class dicepyramid implements Game {
     switch (stateName) {
       case "playerDiscardRelic":
       case "playerBeforeInitialRoll":
-        document.querySelectorAll(".card.used").forEach((el) => el.classList.remove("used"));
+        document.querySelectorAll(".bga-cards_card.used").forEach((el) => el.classList.remove("used"));
         break;
     }
   }
@@ -295,7 +301,6 @@ class dicepyramid implements Game {
           } else {
             this.disableDiceSelection();
             if (this.gamedatas.gamestate["descriptionmyturnnorerolls"]) {
-              debugger;
               (this as any).statusBar.setTitle(this.gamedatas.gamestate["descriptionmyturnnorerolls"], args);
             }
           }
