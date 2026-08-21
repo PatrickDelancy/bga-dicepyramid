@@ -15,6 +15,7 @@
     "src/define.ts",
 
     "src/bga-cards.d.ts",
+    "src/bga-dice.d.ts",
     "src/dicepyramid.ts"
   ]
 }

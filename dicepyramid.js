@@ -5,10 +5,12 @@ define([
     "ebg/counter",
     "ebg/stock",
     getLibUrl("bga-animations", "1.x"),
-    getLibUrl("bga-cards", "1.x")
-], function (dojo, declare, gamegui, counter, stock, BgaAnimations, BgaCards) {
+    getLibUrl("bga-cards", "1.x"),
+    getLibUrl("bga-dice", "1.x")
+], function (dojo, declare, gamegui, counter, stock, BgaAnimations, BgaCards, BgaDice) {
     window.BgaAnimations = BgaAnimations;
     window.BgaCards = BgaCards;
+    window.BgaDice = BgaDice;
     return declare("bgagame.dicepyramid", ebg.core.gamegui, new dicepyramid());
 });
 /**
@@ -25,6 +27,17 @@ define([
  * In this file, you are describing the logic of your user interface, in Typescript language.
  *
  */
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
 var dicepyramid = /** @class */ (function () {
     function dicepyramid() {
         var _this = this;
@@ -63,6 +76,14 @@ var dicepyramid = /** @class */ (function () {
             cardWidth: 140,
             cardHeight: 202,
         });
+        this.diceManager = new BgaDice.Manager({
+            animationManager: this.animationManager,
+            type: "dicepyramid-die",
+            getId: function (die) { return "die-".concat(die.id); },
+            getDieFace: function (die) { return die.face; },
+            size: 60,
+            borderRadius: 12,
+        });
     }
     dicepyramid.prototype.onGameUserPreferenceChanged = function (prefId, pref_value) {
         var _a, _b;
@@ -93,8 +114,12 @@ var dicepyramid = /** @class */ (function () {
         var _this = this;
         console.log("Starting game setup", gamedatas);
         this.CARDINFO = gamedatas.CARD_DATA;
-        document.getElementById("game_play_area").insertAdjacentHTML("afterbegin", "\n      <span id=\"discard\"></span>\n      <div id=\"table\">\n        <div id=\"pyramid\" class=\"pyramid\">\n          <div id=\"pyramid-stock\" class=\"pyramid-stock\"></div>\n        </div>\n        <div id=\"dice-box\" class=\"dice-box\">\n          <div id=\"dice-box-header\" class=\"dice-box-header\"></div>\n          <div id=\"dice\" class=\"dice\">\n            <div data-slot-id=\"0\" class=\"slot dice-slot\"></div>\n            <div data-slot-id=\"1\" class=\"slot dice-slot\"></div>\n            <div data-slot-id=\"2\" class=\"slot dice-slot\"></div>\n            <div data-slot-id=\"3\" class=\"slot dice-slot\"></div>\n            <div data-slot-id=\"4\" class=\"slot dice-slot\"></div>\n          </div>\n          <div id=\"dice-box-commands\" class=\"dice-box-commands\"></div>\n          <div id=\"playing-relic\" class=\"playing-relic\"></div>\n        </div>\n        <div id=\"relics\" class=\"relics\">\n          <div id=\"relic-header\" class=\"relic-header\">".concat(gamedatas.powerRelics ? _("Power Relics") : _("Relics"), "<i class=\"fa6-solid fa6-magnifying-glass magnifying-glass\"></i><i id=\"pin-relic-header\" class=\"fa6-solid fa6-thumbtack pin\"></i></div>\n          <div id=\"relic-stock\" class=\"relic-stock\"></div>\n        </div>\n        <a href=\"#dice-box\" id=\"scroll-to-dice\" onclick=\"document.getElementById('dice-box').scrollIntoView({behavior:'smooth',block:'center'}); event?.preventDefault(); event?.stopPropagation();\"><i class=\"fa6-solid fa6-dice\"></i><i class=\"fa6-solid fa6-arrow-down\"></i></a>\n        <div id=\"pyramid-card-commands\" class=\"card-commands\"></div>\n        <div id=\"relic-card-commands\" class=\"card-commands\"></div>\n      </div>"));
+        document.getElementById("game_play_area").insertAdjacentHTML("afterbegin", "\n      <span id=\"discard\"></span>\n      <div id=\"table\">\n        <div id=\"pyramid\" class=\"pyramid\">\n          <div id=\"pyramid-stock\" class=\"pyramid-stock\"></div>\n        </div>\n        <div id=\"dice-box\" class=\"dice-box\">\n          <div id=\"dice-box-header\" class=\"dice-box-header\"></div>\n          <div id=\"dice\" class=\"dice\"></div>\n          <div id=\"dice-box-commands\" class=\"dice-box-commands\"></div>\n          <div id=\"playing-relic\" class=\"playing-relic\"></div>\n        </div>\n        <div id=\"relics\" class=\"relics\">\n          <div id=\"relic-header\" class=\"relic-header\">".concat(gamedatas.powerRelics ? _("Power Relics") : _("Relics"), "<i class=\"fa6-solid fa6-magnifying-glass magnifying-glass\"></i><i id=\"pin-relic-header\" class=\"fa6-solid fa6-thumbtack pin\"></i></div>\n          <div id=\"relic-stock\" class=\"relic-stock\"></div>\n        </div>\n        <a href=\"#dice-box\" id=\"scroll-to-dice\" onclick=\"document.getElementById('dice-box').scrollIntoView({behavior:'smooth',block:'center'}); event?.preventDefault(); event?.stopPropagation();\"><i class=\"fa6-solid fa6-dice\"></i><i class=\"fa6-solid fa6-arrow-down\"></i></a>\n        <div id=\"pyramid-card-commands\" class=\"card-commands\"></div>\n        <div id=\"relic-card-commands\" class=\"card-commands\"></div>\n      </div>"));
         this.discardStock = new BgaCards.VoidStock(this.cardManager, document.getElementById("discard"));
+        this.diceStock = new BgaDice.SlotStock(this.diceManager, document.getElementById("dice"), {
+            slotsIds: [0, 1, 2, 3, 4],
+            mapDieToSlot: function (die) { return die.id; },
+        });
         document.getElementById("relic-header").addEventListener("click", function (e) {
             var el = document.getElementById("relics");
             el.classList.toggle("expanded");
@@ -132,7 +157,7 @@ var dicepyramid = /** @class */ (function () {
             this.relicStock.addCards(gamedatas.relics);
         }
         if (gamedatas.dice) {
-            this.setDiceValues(gamedatas.dice);
+            this.diceStock.addDice(this.toDiceArray(gamedatas.dice));
         }
         if (gamedatas.activeRelic) {
             this.playingRelicStock.addCard(gamedatas.activeRelic);
@@ -208,11 +233,7 @@ var dicepyramid = /** @class */ (function () {
                     this.pyramidStock.setSelectionMode("single", []);
                     this.relicStock.setSelectionMode("none");
                     this.statusBar.addActionButton(_("Roll Dice"), function () {
-                        var dice = _this.getDice();
-                        dice.forEach(function (d) { var _a; return (_a = _this.getDiceElement(d.id)) === null || _a === void 0 ? void 0 : _a.classList.add("rerolling"); });
-                        setTimeout(function () {
-                            _this.bgaPerformAction("actPlayInitialRoll", {});
-                        }, 500);
+                        _this.bgaPerformAction("actPlayInitialRoll", {});
                     }, {
                         id: "btnPlayInitialRoll",
                         color: "primary",
@@ -234,7 +255,8 @@ var dicepyramid = /** @class */ (function () {
                     if (args.rerolls) {
                         document.getElementById("dice-box").dataset["action"] = "reroll";
                         this.setDiceSelectable({}, function (selectedDice) {
-                            document.getElementById("btnRerollSelectedDice").classList.toggle("disabled", selectedDice.length === 0);
+                            var _a;
+                            (_a = document.getElementById("btnRerollSelectedDice")) === null || _a === void 0 ? void 0 : _a.classList.toggle("disabled", selectedDice.length === 0);
                             deselectPyramidCards();
                             deselectRelicCards();
                         });
@@ -250,21 +272,18 @@ var dicepyramid = /** @class */ (function () {
                     this.statusBar.addActionButton(dojo.string.substitute(_("Re-roll (${rerolls_remaining} roll(s) left)"), {
                         rerolls_remaining: args.rerolls,
                     }), function () {
+                        var _a;
                         if (diceBoxCmd_1.classList.contains("submitting"))
                             return;
                         diceBoxCmd_1.classList.add("submitting");
                         var selectedDice = _this.getSelectedDice();
-                        selectedDice.forEach(function (d) { var _a; return (_a = _this.getDiceElement(d.id)) === null || _a === void 0 ? void 0 : _a.classList.add("rerolling"); });
                         console.log("Rerolling ", selectedDice);
-                        setTimeout(function () {
-                            var _a;
-                            var idsString = selectedDice.map(function (d) { return d.id; }).join(",");
-                            console.log("Rerolling ", selectedDice, idsString);
-                            (_a = _this
-                                .bgaPerformAction("actRerollDice", {
-                                diceIds: idsString,
-                            })) === null || _a === void 0 ? void 0 : _a.then(function () { return diceBoxCmd_1.classList.remove("submitting"); });
-                        }, 500);
+                        var idsString = selectedDice.map(function (d) { return d.id; }).join(",");
+                        console.log("Rerolling ", selectedDice, idsString);
+                        (_a = _this
+                            .bgaPerformAction("actRerollDice", {
+                            diceIds: idsString,
+                        })) === null || _a === void 0 ? void 0 : _a.then(function () { return diceBoxCmd_1.classList.remove("submitting"); });
                     }, {
                         id: "btnRerollSelectedDice",
                         color: "primary",
@@ -389,13 +408,10 @@ var dicepyramid = /** @class */ (function () {
                     if (args.actionName == "turnup" || args.actionName == "turnupdown") {
                         this.statusBar.addActionButton(_("Add 1"), function () {
                             var selectedDice = _this.getSelectedDice();
-                            selectedDice.forEach(function (d) { var _a; return (_a = _this.getDiceElement(d.id)) === null || _a === void 0 ? void 0 : _a.classList.add("rerolling"); });
-                            setTimeout(function () {
-                                return _this.bgaPerformAction("actPlayRelicOnDice", {
-                                    diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
-                                    actionName: "turnup",
-                                });
-                            }, 500);
+                            _this.bgaPerformAction("actPlayRelicOnDice", {
+                                diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
+                                actionName: "turnup",
+                            });
                         }, {
                             id: "btnPlayRelicTurnUp",
                             color: "primary",
@@ -406,13 +422,10 @@ var dicepyramid = /** @class */ (function () {
                     if (args.actionName == "turndown" || args.actionName == "turnupdown") {
                         this.statusBar.addActionButton(_("Subtract 1"), function () {
                             var selectedDice = _this.getSelectedDice();
-                            selectedDice.forEach(function (d) { var _a; return (_a = _this.getDiceElement(d.id)) === null || _a === void 0 ? void 0 : _a.classList.add("rerolling"); });
-                            setTimeout(function () {
-                                return _this.bgaPerformAction("actPlayRelicOnDice", {
-                                    diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
-                                    actionName: "turndown",
-                                });
-                            }, 500);
+                            _this.bgaPerformAction("actPlayRelicOnDice", {
+                                diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
+                                actionName: "turndown",
+                            });
                         }, {
                             id: "btnPlayRelicTurnDown",
                             color: "primary",
@@ -433,13 +446,10 @@ var dicepyramid = /** @class */ (function () {
                         // Relic action button
                         this.statusBar.addActionButton(actionName, function () {
                             var selectedDice = _this.getSelectedDice();
-                            selectedDice.forEach(function (d) { var _a; return (_a = _this.getDiceElement(d.id)) === null || _a === void 0 ? void 0 : _a.classList.add("rerolling"); });
-                            setTimeout(function () {
-                                return _this.bgaPerformAction("actPlayRelicOnDice", {
-                                    diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
-                                    actionName: args.actionName,
-                                });
-                            }, 500);
+                            _this.bgaPerformAction("actPlayRelicOnDice", {
+                                diceIds: selectedDice.map(function (d) { return d.id; }).join(","),
+                                actionName: args.actionName,
+                            });
                         }, {
                             id: "btnPlayRelicOnDice",
                             color: "primary",
@@ -504,97 +514,48 @@ var dicepyramid = /** @class */ (function () {
         if (enabled === void 0) { enabled = true; }
         (_a = document.getElementById("btnGiveUp")) === null || _a === void 0 ? void 0 : _a.classList.toggle("disabled", !enabled);
     };
-    dicepyramid.prototype.setDiceValues = function (dice) {
-        var _a, _b;
-        var _loop_1 = function (i) {
-            var slot = document.querySelector("#dice-box [data-slot-id=\"".concat(i, "\"]"));
-            var val = Number(slot.getAttribute("data-die-value"));
-            if (val != dice[i].value) {
-                if (slot.classList.contains("rerolling")) {
-                    slot.classList.remove("rerolling");
-                    slot.setAttribute("data-die-value", ((_b = (_a = dice[i]) === null || _a === void 0 ? void 0 : _a.value) === null || _b === void 0 ? void 0 : _b.toString()) || "0");
-                }
-                else {
-                    slot.classList.add("roll-result");
-                    setTimeout(function () { var _a, _b; return slot.setAttribute("data-die-value", ((_b = (_a = dice[i]) === null || _a === void 0 ? void 0 : _a.value) === null || _b === void 0 ? void 0 : _b.toString()) || "0"); }, 500);
-                    setTimeout(function () { return slot.classList.remove("roll-result"); }, 1000);
-                }
-            }
-            if (slot.classList.contains("rerolling")) {
-                slot.classList.remove("rerolling");
-            }
-        };
-        for (var i = 0; i < 5; i++) {
-            _loop_1(i);
-        }
+    dicepyramid.prototype.setDiceValues = function (dice, animatedDiceIds, effect) {
+        if (effect === void 0) { effect = "rollOutPauseAndBack"; }
+        var updatedDiceById = new Map(this.toDiceArray(dice).map(function (die) { return [die.id, die]; }));
+        var managedDice = this.getDice();
+        managedDice.forEach(function (die) { return Object.assign(die, updatedDiceById.get(die.id)); });
+        var diceToRoll = animatedDiceIds == null ? managedDice : managedDice.filter(function (die) { return animatedDiceIds.includes(die.id); });
+        this.diceStock.rollDice(diceToRoll, { duration: [800, 1200], effect: effect });
     };
     dicepyramid.prototype.getSelectedDice = function () {
-        return Array.from(document.querySelectorAll("#dice-box .slot.selected")).map(function (el) { return ({
-            id: Number(el.getAttribute("data-slot-id")),
-            value: Number(el.getAttribute("data-die-value")),
-        }); });
+        return this.diceStock.getSelection();
     };
     dicepyramid.prototype.getDice = function () {
-        return Array.from(document.querySelectorAll("#dice-box .slot")).map(function (el) { return ({
-            id: Number(el.dataset.slotId),
-            value: Number(el.dataset.dieValue),
-        }); });
-    };
-    dicepyramid.prototype.getDiceElement = function (dieId) {
-        return document.querySelector("#dice-box .slot[data-slot-id=\"".concat(dieId, "\"]"));
+        return this.diceStock.getDice();
     };
     dicepyramid.prototype.clearSelectedDice = function (silent) {
         if (silent === void 0) { silent = false; }
-        Array.from(document.querySelectorAll("#dice-box .slot.selected")).forEach(function (el) {
-            return silent ? el.classList.remove("selected") : el.click();
-        });
+        this.diceStock.unselectAll(silent);
     };
     dicepyramid.prototype.disableDiceSelection = function () {
         if (this.isSpectator)
             return;
-        document.querySelectorAll("#dice-box .dice-slot").forEach(function (el) {
-            el.classList.remove("selectable");
-            el.classList.remove("selected");
-            el.classList.add("disabled");
-        });
+        this.diceStock.setSelectionMode("none");
     };
     dicepyramid.prototype.setDiceSelectable = function (options, onSelectionChanged) {
         var _this = this;
-        if (options.ids == null)
-            options.ids = [0, 1, 2, 3, 4];
-        var setSelectable = function (el, selectable) {
-            if (selectable === void 0) { selectable = true; }
-            el.classList.toggle("selectable", selectable);
-            el.classList.toggle("disabled", !selectable);
-        };
-        var setDefaultSelectable = function (deselectAll) {
-            if (deselectAll === void 0) { deselectAll = false; }
-            for (var i = 0; i < 5; i++) {
-                var slot = document.querySelector("#dice-box [data-slot-id=\"".concat(i, "\"]"));
-                setSelectable(slot, options.ids.includes(i));
-                deselectAll && slot.classList.toggle("selected", options.count == 5);
-            }
-        };
-        setDefaultSelectable(true);
-        document.querySelector("#dice-box").onclick = function (e) {
-            var slot = e.target.closest(".slot");
-            if (slot === null || slot === void 0 ? void 0 : slot.classList.contains("selectable")) {
-                if (options.count == 1) {
-                    if (!slot.classList.contains("selected")) {
-                        document.querySelectorAll("#dice-box .slot.selected").forEach(function (el) { return el.classList.remove("selected"); });
-                    }
-                }
-                slot.classList.toggle("selected");
-                var selectedDice = _this.getSelectedDice();
-                if (options.count > 1 && selectedDice.length >= options.count) {
-                    document.querySelectorAll("#dice-box .slot:not(.selected)").forEach(function (el) { return setSelectable(el, false); });
-                }
-                else {
-                    setDefaultSelectable();
-                }
+        var selectableDice = this.getDice().filter(function (die) { return options.ids == null || options.ids.includes(die.id); });
+        this.diceStock.setSelectionMode(options.count === 1 ? "single" : "multiple", selectableDice);
+        this.diceStock.onSelectionChange = function (selection, lastChange) {
+            if (options.count != null && selection.length > options.count) {
+                _this.diceStock.unselectDie(lastChange, true);
                 onSelectionChanged === null || onSelectionChanged === void 0 ? void 0 : onSelectionChanged(_this.getSelectedDice());
+                return;
             }
+            onSelectionChanged === null || onSelectionChanged === void 0 ? void 0 : onSelectionChanged(selection);
         };
+        if (options.count === 5) {
+            selectableDice.forEach(function (die) { return _this.diceStock.selectDie(die, true); });
+            onSelectionChanged === null || onSelectionChanged === void 0 ? void 0 : onSelectionChanged(this.getSelectedDice());
+        }
+    };
+    dicepyramid.prototype.toDiceArray = function (dice) {
+        return Object.values(dice).map(function (die) { return (__assign(__assign({}, die), { face: die.value })); });
     };
     ///////////////////////////////////////////////////
     //// Player's action
@@ -643,7 +604,7 @@ var dicepyramid = /** @class */ (function () {
         var _a;
         console.log("notif_reRoll", e);
         this.clearSelectedDice();
-        this.setDiceValues(e.args.dice);
+        this.setDiceValues(e.args.dice, e.args.rolledDiceIds);
         this.pyramidStock.setSelectableCards(e.args.takeableCards);
         var btn = document.getElementById("btnRerollSelectedDice");
         if (btn) {
@@ -668,7 +629,7 @@ var dicepyramid = /** @class */ (function () {
         console.log("notif_playRelic", e);
         if (e.args.dice) {
             this.clearSelectedDice();
-            this.setDiceValues(e.args.dice);
+            this.setDiceValues(e.args.dice, e.args.affectedDiceIds, e.args.diceAction === "reroll" ? "rollOutPauseAndBack" : "turn");
         }
         if (e.args.takeableCards) {
             this.pyramidStock.setSelectableCards(e.args.takeableCards);

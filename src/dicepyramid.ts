@@ -25,6 +25,8 @@ class dicepyramid implements Game {
   private cardManager: CardManager<Card>;
   private playingRelicStock: CardStock<Card>;
   private animationManager: BgaAnimations.Manager;
+  private diceManager: DiceManager<Die>;
+  private diceStock: DiceStock<Die>;
 
   public CARDINFO: Record<number, ICardInfo>;
 
@@ -67,6 +69,15 @@ class dicepyramid implements Game {
       cardWidth: 140,
       cardHeight: 202,
     });
+
+    this.diceManager = new BgaDice.Manager({
+      animationManager: this.animationManager,
+      type: "dicepyramid-die",
+      getId: (die) => `die-${die.id}`,
+      getDieFace: (die) => die.face,
+      size: 60,
+      borderRadius: 12,
+    });
   }
 
   public onGameUserPreferenceChanged(prefId: number, pref_value: number): any {
@@ -108,13 +119,7 @@ class dicepyramid implements Game {
         </div>
         <div id="dice-box" class="dice-box">
           <div id="dice-box-header" class="dice-box-header"></div>
-          <div id="dice" class="dice">
-            <div data-slot-id="0" class="slot dice-slot"></div>
-            <div data-slot-id="1" class="slot dice-slot"></div>
-            <div data-slot-id="2" class="slot dice-slot"></div>
-            <div data-slot-id="3" class="slot dice-slot"></div>
-            <div data-slot-id="4" class="slot dice-slot"></div>
-          </div>
+          <div id="dice" class="dice"></div>
           <div id="dice-box-commands" class="dice-box-commands"></div>
           <div id="playing-relic" class="playing-relic"></div>
         </div>
@@ -130,6 +135,10 @@ class dicepyramid implements Game {
     );
 
     this.discardStock = new BgaCards.VoidStock(this.cardManager, document.getElementById("discard"));
+    this.diceStock = new BgaDice.SlotStock(this.diceManager, document.getElementById("dice"), {
+      slotsIds: [0, 1, 2, 3, 4],
+      mapDieToSlot: (die) => die.id,
+    });
 
     document.getElementById("relic-header").addEventListener("click", (e) => {
       let el = document.getElementById("relics");
@@ -168,7 +177,7 @@ class dicepyramid implements Game {
       this.relicStock.addCards(gamedatas.relics);
     }
     if (gamedatas.dice) {
-      this.setDiceValues(gamedatas.dice);
+      this.diceStock.addDice(this.toDiceArray(gamedatas.dice));
     }
     if (gamedatas.activeRelic) {
       this.playingRelicStock.addCard(gamedatas.activeRelic);
@@ -258,11 +267,7 @@ class dicepyramid implements Game {
           (this as any).statusBar.addActionButton(
             _("Roll Dice"),
             () => {
-              let dice = this.getDice();
-              dice.forEach((d) => this.getDiceElement(d.id)?.classList.add("rerolling"));
-              setTimeout(() => {
-                (this as any).bgaPerformAction("actPlayInitialRoll", {});
-              }, 500);
+              (this as any).bgaPerformAction("actPlayInitialRoll", {});
             },
             {
               id: "btnPlayInitialRoll",
@@ -294,7 +299,7 @@ class dicepyramid implements Game {
           if (args.rerolls) {
             document.getElementById("dice-box").dataset["action"] = "reroll";
             this.setDiceSelectable({}, (selectedDice) => {
-              document.getElementById("btnRerollSelectedDice").classList.toggle("disabled", selectedDice.length === 0);
+              document.getElementById("btnRerollSelectedDice")?.classList.toggle("disabled", selectedDice.length === 0);
               deselectPyramidCards();
               deselectRelicCards();
             });
@@ -316,17 +321,14 @@ class dicepyramid implements Game {
               diceBoxCmd.classList.add("submitting");
 
               let selectedDice = this.getSelectedDice();
-              selectedDice.forEach((d) => this.getDiceElement(d.id)?.classList.add("rerolling"));
               console.log("Rerolling ", selectedDice);
-              setTimeout(() => {
-                let idsString = selectedDice.map((d) => d.id).join(",");
-                console.log("Rerolling ", selectedDice, idsString);
-                (this as any)
-                  .bgaPerformAction("actRerollDice", {
-                    diceIds: idsString,
-                  })
-                  ?.then(() => diceBoxCmd.classList.remove("submitting"));
-              }, 500);
+              let idsString = selectedDice.map((d) => d.id).join(",");
+              console.log("Rerolling ", selectedDice, idsString);
+              (this as any)
+                .bgaPerformAction("actRerollDice", {
+                  diceIds: idsString,
+                })
+                ?.then(() => diceBoxCmd.classList.remove("submitting"));
             },
             {
               id: "btnRerollSelectedDice",
@@ -484,15 +486,10 @@ class dicepyramid implements Game {
               _("Add 1"),
               () => {
                 let selectedDice = this.getSelectedDice();
-                selectedDice.forEach((d) => this.getDiceElement(d.id)?.classList.add("rerolling"));
-                setTimeout(
-                  () =>
-                    (this as any).bgaPerformAction("actPlayRelicOnDice", {
-                      diceIds: selectedDice.map((d) => d.id).join(","),
-                      actionName: "turnup",
-                    }),
-                  500
-                );
+                (this as any).bgaPerformAction("actPlayRelicOnDice", {
+                  diceIds: selectedDice.map((d) => d.id).join(","),
+                  actionName: "turnup",
+                });
               },
               {
                 id: "btnPlayRelicTurnUp",
@@ -507,15 +504,10 @@ class dicepyramid implements Game {
               _("Subtract 1"),
               () => {
                 let selectedDice = this.getSelectedDice();
-                selectedDice.forEach((d) => this.getDiceElement(d.id)?.classList.add("rerolling"));
-                setTimeout(
-                  () =>
-                    (this as any).bgaPerformAction("actPlayRelicOnDice", {
-                      diceIds: selectedDice.map((d) => d.id).join(","),
-                      actionName: "turndown",
-                    }),
-                  500
-                );
+                (this as any).bgaPerformAction("actPlayRelicOnDice", {
+                  diceIds: selectedDice.map((d) => d.id).join(","),
+                  actionName: "turndown",
+                });
               },
               {
                 id: "btnPlayRelicTurnDown",
@@ -540,15 +532,10 @@ class dicepyramid implements Game {
               actionName,
               () => {
                 let selectedDice = this.getSelectedDice();
-                selectedDice.forEach((d) => this.getDiceElement(d.id)?.classList.add("rerolling"));
-                setTimeout(
-                  () =>
-                    (this as any).bgaPerformAction("actPlayRelicOnDice", {
-                      diceIds: selectedDice.map((d) => d.id).join(","),
-                      actionName: args.actionName,
-                    }),
-                  500
-                );
+                (this as any).bgaPerformAction("actPlayRelicOnDice", {
+                  diceIds: selectedDice.map((d) => d.id).join(","),
+                  actionName: args.actionName,
+                });
               },
               {
                 id: "btnPlayRelicOnDice",
@@ -623,94 +610,54 @@ class dicepyramid implements Game {
     document.getElementById("btnGiveUp")?.classList.toggle("disabled", !enabled);
   }
 
-  public setDiceValues(dice: Record<number, Die>) {
-    for (let i = 0; i < 5; i++) {
-      const slot = document.querySelector(`#dice-box [data-slot-id="${i}"]`);
-      let val = Number(slot.getAttribute("data-die-value"));
-
-      if (val != dice[i].value) {
-        if (slot.classList.contains("rerolling")) {
-          slot.classList.remove("rerolling");
-          slot.setAttribute("data-die-value", dice[i]?.value?.toString() || "0");
-        } else {
-          slot.classList.add("roll-result");
-          setTimeout(() => slot.setAttribute("data-die-value", dice[i]?.value?.toString() || "0"), 500);
-          setTimeout(() => slot.classList.remove("roll-result"), 1000);
-        }
-      }
-      if (slot.classList.contains("rerolling")) {
-        slot.classList.remove("rerolling");
-      }
-    }
+  public setDiceValues(
+    dice: Record<number, Die>,
+    animatedDiceIds?: number[],
+    effect: DiceRollEffect = "rollOutPauseAndBack"
+  ) {
+    const updatedDiceById = new Map(this.toDiceArray(dice).map((die) => [die.id, die]));
+    const managedDice = this.getDice();
+    managedDice.forEach((die) => Object.assign(die, updatedDiceById.get(die.id)));
+    const diceToRoll = animatedDiceIds == null ? managedDice : managedDice.filter((die) => animatedDiceIds.includes(die.id));
+    this.diceStock.rollDice(diceToRoll, { duration: [800, 1200], effect });
   }
 
   public getSelectedDice(): Die[] {
-    return Array.from(document.querySelectorAll(`#dice-box .slot.selected`)).map((el) => ({
-      id: Number(el.getAttribute("data-slot-id")),
-      value: Number(el.getAttribute("data-die-value")),
-    }));
+    return this.diceStock.getSelection();
   }
   public getDice(): Die[] {
-    return Array.from(document.querySelectorAll(`#dice-box .slot`)).map((el: HTMLElement) => ({
-      id: Number(el.dataset.slotId),
-      value: Number(el.dataset.dieValue),
-    }));
-  }
-  public getDiceElement(dieId: number) {
-    return document.querySelector(`#dice-box .slot[data-slot-id="${dieId}"]`);
+    return this.diceStock.getDice();
   }
   public clearSelectedDice(silent: boolean = false) {
-    Array.from(document.querySelectorAll(`#dice-box .slot.selected`)).forEach((el: HTMLElement) =>
-      silent ? el.classList.remove("selected") : el.click()
-    );
+    this.diceStock.unselectAll(silent);
   }
 
   public disableDiceSelection() {
     if ((this as any).isSpectator) return;
-
-    document.querySelectorAll("#dice-box .dice-slot").forEach((el) => {
-      el.classList.remove("selectable");
-      el.classList.remove("selected");
-      el.classList.add("disabled");
-    });
+    this.diceStock.setSelectionMode("none");
   }
   public setDiceSelectable(
     options: { ids?: number[]; count?: number },
     onSelectionChanged?: (selectedDice: Die[]) => void
   ) {
-    if (options.ids == null) options.ids = [0, 1, 2, 3, 4];
-    const setSelectable = (el: Element, selectable: boolean = true) => {
-      el.classList.toggle("selectable", selectable);
-      el.classList.toggle("disabled", !selectable);
-    };
-    const setDefaultSelectable = (deselectAll: boolean = false) => {
-      for (let i = 0; i < 5; i++) {
-        const slot = document.querySelector(`#dice-box [data-slot-id="${i}"]`);
-        setSelectable(slot, options.ids.includes(i));
-        deselectAll && slot.classList.toggle("selected", options.count == 5);
-      }
-    };
-    setDefaultSelectable(true);
-    (document.querySelector(`#dice-box`) as HTMLDivElement).onclick = (e) => {
-      const slot = (e.target as HTMLElement).closest(".slot");
-      if (slot?.classList.contains("selectable")) {
-        if (options.count == 1) {
-          if (!slot.classList.contains("selected")) {
-            document.querySelectorAll(`#dice-box .slot.selected`).forEach((el) => el.classList.remove("selected"));
-          }
-        }
-
-        slot.classList.toggle("selected");
-
-        let selectedDice = this.getSelectedDice();
-        if (options.count > 1 && selectedDice.length >= options.count) {
-          document.querySelectorAll(`#dice-box .slot:not(.selected)`).forEach((el) => setSelectable(el, false));
-        } else {
-          setDefaultSelectable();
-        }
+    const selectableDice = this.getDice().filter((die) => options.ids == null || options.ids.includes(die.id));
+    this.diceStock.setSelectionMode(options.count === 1 ? "single" : "multiple", selectableDice);
+    this.diceStock.onSelectionChange = (selection, lastChange) => {
+      if (options.count != null && selection.length > options.count) {
+        this.diceStock.unselectDie(lastChange, true);
         onSelectionChanged?.(this.getSelectedDice());
+        return;
       }
+      onSelectionChanged?.(selection);
     };
+    if (options.count === 5) {
+      selectableDice.forEach((die) => this.diceStock.selectDie(die, true));
+      onSelectionChanged?.(this.getSelectedDice());
+    }
+  }
+
+  private toDiceArray(dice: Record<number, Die>): Die[] {
+    return Object.values(dice).map((die) => ({ ...die, face: die.value }));
   }
 
   ///////////////////////////////////////////////////
@@ -767,7 +714,7 @@ class dicepyramid implements Game {
     console.log("notif_reRoll", e);
 
     this.clearSelectedDice();
-    this.setDiceValues(e.args.dice);
+    this.setDiceValues(e.args.dice, e.args.rolledDiceIds);
     this.pyramidStock.setSelectableCards(e.args.takeableCards);
 
     let btn = document.getElementById("btnRerollSelectedDice");
@@ -795,7 +742,11 @@ class dicepyramid implements Game {
 
     if (e.args.dice) {
       this.clearSelectedDice();
-      this.setDiceValues(e.args.dice);
+      this.setDiceValues(
+        e.args.dice,
+        e.args.affectedDiceIds,
+        e.args.diceAction === "reroll" ? "rollOutPauseAndBack" : "turn"
+      );
     }
     if (e.args.takeableCards) {
       this.pyramidStock.setSelectableCards(e.args.takeableCards);

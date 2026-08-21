@@ -69,6 +69,8 @@ trait StatePlayerPlayingRelicTrait
         $this->notifyAllPlayers($powerRelics ? 'playPowerRelic' : 'playRelic', clienttranslate('After playing relic, dice faces are ${rolled_values}'), [
             "rolled_values" => implode(', ', array_map(fn($d) => $d['value'], $dice)),
             "dice" => $dice,
+            "affectedDiceIds" => $diceIdArray,
+            "diceAction" => $actionName,
             "rerolls" => $rerolls,
             "takeableCards" => $this->getTakeableCards($dice),
             "relicCard" => $card,

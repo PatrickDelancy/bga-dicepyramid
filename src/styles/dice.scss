@@ -19,7 +19,6 @@
 }
 
 .dice-box {
-  --dice-width: 60px;
   --dice-color: 1;
 
   position: relative;
@@ -32,16 +31,16 @@
   justify-content: center;
   padding: 5px;
 
-  &[data-action="flip"] .dice-slot.selected:after {
+  &[data-action="flip"] .bga-dice_selected-die:after {
     content: "\f079"; // <i class="fa-solid fa-retweet"></i>
   }
-  &[data-action="turnup"] .dice-slot.selected:after {
+  &[data-action="turnup"] .bga-dice_selected-die:after {
     content: "\2b"; // <i class="fa-solid fa-plus"></i>
   }
-  &[data-action="turndown"] .dice-slot.selected:after {
+  &[data-action="turndown"] .bga-dice_selected-die:after {
     content: "\f068"; // <i class="fa-solid fa-minus"></i>
   }
-  &[data-action="turnupdown"] .dice-slot.selected:after {
+  &[data-action="turnupdown"] .bga-dice_selected-die:after {
     content: "\e43c"; // <i class="fa-solid fa-plus-minus"></i>
   }
 
@@ -79,32 +78,22 @@
   align-items: center;
   gap: 5px;
 
-  .dice-slot {
-    background-image: url(img/dice.jpg);
-    width: var(--dice-width);
-    height: var(--dice-width);
-    border-radius: 7px;
+  .bga-dice_die {
     position: relative;
-    transition: opacity 1s;
 
-    &.rerolling {
-      opacity: 0;
-    }
-
-    &.roll-result {
-      animation: fade-out-in 1s ease;
-    }
-
-    &.disabled {
+    &.bga-dice_disabled-die {
       cursor: not-allowed;
       filter: contrast(0.6);
     }
-    &.selectable {
-      animation: pulsate-selectable 1s ease-out infinite;
+    &.bga-dice_selectable-die {
+      --bga-dice_die-selectable-color: #fff4b8;
+      --bga-dice_die-selection-size: 2px;
+
+      animation: dice-selectable 1s ease-out infinite;
       cursor: pointer;
     }
 
-    &.selected {
+    &.bga-dice_selected-die {
       animation: none;
       box-shadow: 0 0 10px 5px #ff5f5f;
 
@@ -118,27 +107,45 @@
         position: absolute;
         right: -5px;
         top: -10px;
+        pointer-events: none;
+        transform: translateZ(calc(var(--size) * 2));
         z-index: 2;
       }
     }
+  }
 
-    &[data-die-value="1"] {
+  .bga-dice_die-face {
+    background-image: url(img/dice.jpg);
+    background-size: 600% 600%;
+    border-radius: 7px;
+
+    &[data-face="1"] {
       background-position: calc(100% / 5 * 0) calc(100% / 5 * var(--dice-color));
     }
-    &[data-die-value="2"] {
+    &[data-face="2"] {
       background-position: calc(100% / 5 * 1) calc(100% / 5 * var(--dice-color));
     }
-    &[data-die-value="3"] {
+    &[data-face="3"] {
       background-position: calc(100% / 5 * 2) calc(100% / 5 * var(--dice-color));
     }
-    &[data-die-value="4"] {
+    &[data-face="4"] {
       background-position: calc(100% / 5 * 3) calc(100% / 5 * var(--dice-color));
     }
-    &[data-die-value="5"] {
+    &[data-face="5"] {
       background-position: calc(100% / 5 * 4) calc(100% / 5 * var(--dice-color));
     }
-    &[data-die-value="6"] {
+    &[data-face="6"] {
       background-position: calc(100% / 5 * 5) calc(100% / 5 * var(--dice-color));
     }
+  }
+}
+
+@keyframes dice-selectable {
+  50% {
+    box-shadow: 0 0 0 2px #442418, 0 0 0 5px #fff4b8, 0 0 12px 6px rgba(255, 244, 184, 0.8);
+  }
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #442418, 0 0 0 4px #fff4b8, 0 0 7px 3px rgba(255, 244, 184, 0.65);
   }
 }

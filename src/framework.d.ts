@@ -17,6 +17,7 @@ declare const dijit;
 interface Window {
   BgaAnimations: typeof BgaAnimations;
   BgaCards: typeof BgaCards;
+  BgaDice: typeof BgaDice;
 }
 declare type eventhandler = (event?: any) => void;
 

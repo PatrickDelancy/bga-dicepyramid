@@ -38,4 +38,5 @@ interface dicepyramidGamedatas {
 interface Die {
   id: number;
   value: number;
+  face: number;
 }

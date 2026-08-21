@@ -22,7 +22,7 @@ trait StatePlayerTurnTrait
             throw new \BgaUserException(self::_('No more rerolls allowed'));
         }
 
-        $diceIdArray = explode(',', $diceIds);
+        $diceIdArray = array_map('intval', explode(',', $diceIds));
         $dice = $this->rollDice($diceIdArray);
         $rerolls = $this->globals->inc('rerolls', -1);
 
@@ -30,6 +30,7 @@ trait StatePlayerTurnTrait
             "playerName" => $this->getActivePlayerName(),
             "rolled_values" => implode(', ', array_map(fn($d) => $d['value'], $dice)),
             "dice" => $dice,
+            "rolledDiceIds" => $diceIdArray,
             "rerolls" => $rerolls,
             "takeableCards" => $this->getTakeableCards($dice),
         ]);
