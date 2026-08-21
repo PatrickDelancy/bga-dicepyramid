@@ -12,6 +12,7 @@ interface DiceManagerSettings<T> {
 
 declare class DiceManager<T> {
   constructor(settings: DiceManagerSettings<T>);
+  getDieElement(die: T): HTMLElement;
 }
 
 declare class DiceStock<T> {

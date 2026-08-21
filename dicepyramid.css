@@ -325,6 +325,9 @@
   background-color: #e1a47f;
   border-radius: 10px;
 }
+.dice-box:has(.bga-dice_rolling-die) {
+  z-index: 100;
+}
 
 .dice-box-header {
   width: 100%;
@@ -356,6 +359,9 @@
 }
 .dice .bga-dice_die {
   position: relative;
+}
+.dice .bga-dice_die.bga-dice_rolling-die {
+  z-index: 100;
 }
 .dice .bga-dice_die.bga-dice_disabled-die {
   cursor: not-allowed;

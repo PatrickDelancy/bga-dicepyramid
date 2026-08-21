@@ -41,6 +41,7 @@ var __assign = (this && this.__assign) || function () {
 var dicepyramid = /** @class */ (function () {
     function dicepyramid() {
         var _this = this;
+        this.diceRollVersion = 0;
         console.log("dicepyramid constructor");
         // Here, you can init the global variables of your user interface
         // Example:
@@ -515,12 +516,28 @@ var dicepyramid = /** @class */ (function () {
         (_a = document.getElementById("btnGiveUp")) === null || _a === void 0 ? void 0 : _a.classList.toggle("disabled", !enabled);
     };
     dicepyramid.prototype.setDiceValues = function (dice, animatedDiceIds, effect) {
+        var _this = this;
         if (effect === void 0) { effect = "rollOutPauseAndBack"; }
         var updatedDiceById = new Map(this.toDiceArray(dice).map(function (die) { return [die.id, die]; }));
         var managedDice = this.getDice();
         managedDice.forEach(function (die) { return Object.assign(die, updatedDiceById.get(die.id)); });
         var diceToRoll = animatedDiceIds == null ? managedDice : managedDice.filter(function (die) { return animatedDiceIds.includes(die.id); });
-        this.diceStock.rollDice(diceToRoll, { duration: [800, 1200], effect: effect });
+        var duration = [800, 1200];
+        var animationDuration = effect === "rollOutPauseAndBack" ? (duration[1] * 5) / 3 : duration[1];
+        var rollVersion = ++this.diceRollVersion;
+        var rollingDieElements = diceToRoll.map(function (die) { return _this.diceManager.getDieElement(die); });
+        rollingDieElements.forEach(function (element) {
+            element.classList.add("bga-dice_rolling-die");
+            element.dataset.rollVersion = "".concat(rollVersion);
+        });
+        this.diceStock.rollDice(diceToRoll, { duration: duration, effect: effect });
+        setTimeout(function () {
+            rollingDieElements.forEach(function (element) {
+                if (element.dataset.rollVersion === "".concat(rollVersion)) {
+                    element.classList.remove("bga-dice_rolling-die");
+                }
+            });
+        }, animationDuration);
     };
     dicepyramid.prototype.getSelectedDice = function () {
         return this.diceStock.getSelection();

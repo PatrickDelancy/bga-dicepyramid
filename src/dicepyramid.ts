@@ -27,6 +27,7 @@ class dicepyramid implements Game {
   private animationManager: BgaAnimations.Manager;
   private diceManager: DiceManager<Die>;
   private diceStock: DiceStock<Die>;
+  private diceRollVersion = 0;
 
   public CARDINFO: Record<number, ICardInfo>;
 
@@ -619,7 +620,23 @@ class dicepyramid implements Game {
     const managedDice = this.getDice();
     managedDice.forEach((die) => Object.assign(die, updatedDiceById.get(die.id)));
     const diceToRoll = animatedDiceIds == null ? managedDice : managedDice.filter((die) => animatedDiceIds.includes(die.id));
-    this.diceStock.rollDice(diceToRoll, { duration: [800, 1200], effect });
+    const duration = [800, 1200];
+    const animationDuration = effect === "rollOutPauseAndBack" ? (duration[1] * 5) / 3 : duration[1];
+    const rollVersion = ++this.diceRollVersion;
+    const rollingDieElements = diceToRoll.map((die) => this.diceManager.getDieElement(die));
+    rollingDieElements.forEach((element) => {
+      element.classList.add("bga-dice_rolling-die");
+      element.dataset.rollVersion = `${rollVersion}`;
+    });
+
+    this.diceStock.rollDice(diceToRoll, { duration, effect });
+    setTimeout(() => {
+      rollingDieElements.forEach((element) => {
+        if (element.dataset.rollVersion === `${rollVersion}`) {
+          element.classList.remove("bga-dice_rolling-die");
+        }
+      });
+    }, animationDuration);
   }
 
   public getSelectedDice(): Die[] {
