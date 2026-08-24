@@ -176,6 +176,10 @@ trait CardsTrait
 
     public function flipCards(array $cardIds, bool $faceUp)
     {
+        if (empty($cardIds)) {
+            return;
+        }
+
         $flippedBit = $faceUp ? '1' : '0';
         $cardIdsString = implode(',', $cardIds);
         $this->DbQuery("UPDATE `card` SET card_flipped = $flippedBit WHERE card_id IN ($cardIdsString)");
@@ -187,6 +191,10 @@ trait CardsTrait
     }
     private function setCardsUsed(array $cardIds, bool $used)
     {
+        if (empty($cardIds)) {
+            return;
+        }
+
         $usedBit = $used ? '1' : '0';
         $cardIdsString = implode(',', $cardIds);
         $this->DbQuery("UPDATE `card` SET card_used = $usedBit WHERE card_id IN ($cardIdsString)");
