@@ -177,15 +177,20 @@ var dicepyramid = /** @class */ (function () {
     //                  You can use this method to perform some user interface changes at this moment.
     //
     dicepyramid.prototype.onEnteringState = function (stateName, e) {
+        var _this = this;
         console.log("Entering state: " + stateName, e);
         // if ((this as any).isCurrentPlayerActive() == false || this.isReadOnly()) {
         //   console.log("Current player not active.");
         //   return;
         // }
         switch (stateName) {
-            case "playerDiscardRelic":
             case "playerBeforeInitialRoll":
-                document.querySelectorAll(".bga-cards_card.used").forEach(function (el) { return el.classList.remove("used"); });
+                // Start of a new turn: clear local relic usage state so power relics can be used again.
+                this.relicStock.getCards().forEach(function (card) {
+                    if (card.used) {
+                        _this.relicStock.addCard(__assign(__assign({}, card), { used: false }));
+                    }
+                });
                 break;
         }
     };

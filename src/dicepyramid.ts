@@ -209,9 +209,13 @@ class dicepyramid implements Game {
     // }
 
     switch (stateName) {
-      case "playerDiscardRelic":
       case "playerBeforeInitialRoll":
-        document.querySelectorAll(".bga-cards_card.used").forEach((el) => el.classList.remove("used"));
+        // Start of a new turn: clear local relic usage state so power relics can be used again.
+        this.relicStock.getCards().forEach((card) => {
+          if (card.used) {
+            this.relicStock.addCard({ ...card, used: false });
+          }
+        });
         break;
     }
   }
