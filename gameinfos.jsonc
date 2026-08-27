@@ -27,7 +27,8 @@
   "disable_player_order_swap_on_rematch": false,
 
   "game_interface_width": {
-    "min": 720
+    "min": 720,
+    "autoscale": true
   },
 
   "exception_on_warning": true

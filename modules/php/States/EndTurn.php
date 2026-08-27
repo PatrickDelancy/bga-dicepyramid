@@ -20,8 +20,8 @@ class EndTurn extends GameState
     {
         $this->game->clearCardsUsed();
         $treasureRoom = $this->game->getCardsOfTypeInLocation(SpecialCardType::TREASURE->value, 'relics');
-        $this->game->incStat(1, 'turns_count');
-        $this->game->incStat(1, 'turns_count', $activePlayerId);
+        $this->game->bga->tableStats->inc('turns_count', 1);
+        $this->game->bga->playerStats->inc('turns_count', 1, $activePlayerId);
         if (empty($treasureRoom)) {
             $this->game->giveExtraTime($activePlayerId);
             $this->game->activeNextPlayer();

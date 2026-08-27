@@ -19,7 +19,7 @@ class InitialDiceRoll extends GameState
     {
         $dice = $this->game->rollDice();
         $this->game->setDice($dice);
-        $this->game->globals->set('rerolls', 2);
+        $this->game->bga->globals->set('rerolls', 2);
 
         $this->game->notify->all('initialRoll', clienttranslate('Initial roll is ${rolled_values}'), [
             'rolled_values' => implode(', ', array_map(fn($die) => $die['value'], $dice)),

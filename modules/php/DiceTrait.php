@@ -1,26 +1,28 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bga\Games\DicePyramid;
 
 trait DiceTrait
 {
     public function getDice()
     {
-        return $this->globals->get('dice', []);
+        return $this->bga->globals->get('dice', []);
     }
     public function setDice($dice)
     {
-        return $this->globals->set('dice', $dice);
+        return $this->bga->globals->set('dice', $dice);
     }
 
     public function rollDice($idsToRoll = [0, 1, 2, 3, 4])
     {
         $dice = $this->rollDiceWithoutStorage(
-            $this->globals->get('dice'),
+            $this->bga->globals->get('dice'),
             $idsToRoll
         );
 
-        $this->globals->set('dice', $dice);
+        $this->bga->globals->set('dice', $dice);
         return $dice;
     }
 

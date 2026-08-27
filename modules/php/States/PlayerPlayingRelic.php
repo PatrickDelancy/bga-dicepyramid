@@ -6,7 +6,10 @@ namespace Bga\Games\DicePyramid\States;
 
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
+use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\StateType;
+use Bga\GameFramework\UserException;
+use Bga\Games\DicePyramid\CardData;
 use Bga\Games\DicePyramid\Game;
 use Bga\Games\DicePyramid\RelicAction;
 
@@ -28,51 +31,61 @@ class PlayerPlayingRelic extends GameState
     {
         $card = $this->game->getCard($this->game->getActiveRelicId());
         return [
-            'relic_name' => CARD_DATA[$card['type']]['relic']['name'],
+            'relic_name' => CardData::data()[$card['type']]['relic']['name'],
             'i18n' => ['relic_name'],
             'card' => $card,
-            'actionName' => CARD_DATA[$card['type']]['relic']['action'],
-            'diceCount' => CARD_DATA[$card['type']]['relic']['diceCount'] ?? null,
-            'diceValues' => CARD_DATA[$card['type']]['relic']['diceValues'] ?? null,
+            'actionName' => CardData::data()[$card['type']]['relic']['action'],
+            'diceCount' => CardData::data()[$card['type']]['relic']['diceCount'] ?? null,
+            'diceValues' => CardData::data()[$card['type']]['relic']['diceValues'] ?? null,
         ];
     }
 
     #[PossibleAction]
-    public function actPlayRelicOnDice(string $diceIds, string $actionName, int $activePlayerId): string
+    public function actPlayRelicOnDice(#[IntArrayParam(min: 1, max: 5)] array $diceIds, int $activePlayerId): string
     {
         $card = $this->game->getCard($this->game->getActiveRelicId());
         if ($card['location'] != 'relics') {
-            throw new \BgaUserException(clienttranslate('You can only play relics you have acquired'));
+            throw new UserException(clienttranslate('You can only play relics you have acquired'));
         }
         if ($card['used']) {
-            throw new \BgaUserException(clienttranslate('This relic has already been used this turn'));
+            throw new UserException(clienttranslate('This relic has already been used this turn'));
         }
 
         $dice = $this->game->getDice();
-        $diceIdArray = array_map('intval', explode(',', $diceIds));
+        $relic = CardData::data()[$card['type']]['relic'];
+        $actionName = $relic['action'];
+        $diceCount = $relic['diceCount'] ?? null;
+        $diceValues = $relic['diceValues'] ?? null;
+        if (count(array_unique($diceIds)) !== count($diceIds)
+            || array_filter($diceIds, fn(int $dieId) => $dieId < 0 || $dieId > 4)
+            || ($diceCount !== null && !in_array(count($diceIds), $diceCount, true))
+            || ($diceValues !== null && array_filter($diceIds, fn(int $dieId) => !in_array($dice[$dieId]['value'], $diceValues, true)))) {
+            throw new UserException(clienttranslate('Invalid dice selection for this relic'));
+        }
+
         switch ($actionName) {
             case RelicAction::FLIP->value:
-                foreach ($diceIdArray as $diceId) {
+                foreach ($diceIds as $diceId) {
                     $dice[$diceId]['value'] = 7 - $dice[$diceId]['value'];
                 }
                 break;
             case RelicAction::REROLL->value:
-                $dice = $this->game->rollDiceWithoutStorage($dice, $diceIdArray);
+                $dice = $this->game->rollDiceWithoutStorage($dice, $diceIds);
                 break;
             case RelicAction::TURN_UP->value:
-                foreach ($diceIdArray as $diceId) {
+                foreach ($diceIds as $diceId) {
                     $dice[$diceId]['value'] = $dice[$diceId]['value'] == 6 ? 1 : $dice[$diceId]['value'] + 1;
                 }
                 break;
             case RelicAction::TURN_DOWN->value:
-                foreach ($diceIdArray as $diceId) {
+                foreach ($diceIds as $diceId) {
                     $dice[$diceId]['value'] = $dice[$diceId]['value'] == 1 ? 6 : $dice[$diceId]['value'] - 1;
                 }
                 break;
         }
 
         $this->game->setDice($dice);
-        $powerRelics = $this->game->getGameStateValue('rule_powerrelics') == 1;
+        $powerRelics = $this->game->tableOptions->get(Game::OPTION_POWER_RELICS) === 1;
         if ($powerRelics) {
             $this->game->setCardUsed($card['id'], true);
             $card = $this->game->getCard($card['id']);
@@ -80,16 +93,16 @@ class PlayerPlayingRelic extends GameState
             $this->game->cards->moveCard($card['id'], 'discard');
         }
         $this->game->clearActiveRelicId();
-        $this->game->incStat(1, 'relics_used', $activePlayerId);
-        $rerolls = $this->game->globals->get('rerolls');
+        $this->game->bga->playerStats->inc('relics_used', 1, $activePlayerId);
+        $rerolls = $this->game->bga->globals->get('rerolls');
         if ($rerolls > 0) {
-            $this->game->incStat(1, 'relics_used_unforced', $activePlayerId);
+            $this->game->bga->playerStats->inc('relics_used_unforced', 1, $activePlayerId);
         }
 
         $this->game->notify->all($powerRelics ? 'playPowerRelic' : 'playRelic', clienttranslate('After playing relic, dice faces are ${rolled_values}'), [
             'rolled_values' => implode(', ', array_map(fn($die) => $die['value'], $dice)),
             'dice' => $dice,
-            'affectedDiceIds' => $diceIdArray,
+            'affectedDiceIds' => $diceIds,
             'diceAction' => $actionName,
             'rerolls' => $rerolls,
             'takeableCards' => $this->game->getTakeableCards($dice),
@@ -100,13 +113,14 @@ class PlayerPlayingRelic extends GameState
     }
 
     #[PossibleAction]
-    public function actCancelPlayingRelic(): string
+    public function actCancelPlayingRelic(int $activePlayerId): string
     {
         $card = $this->game->getCard($this->game->getActiveRelicId());
         $this->game->clearActiveRelicId();
-        $this->game->notify->all('cancelPlayingRelic', clienttranslate('${playerName} chooses not to play ${relic_name}'), [
-            'playerName' => $this->game->getActivePlayerName(),
-            'relic_name' => CARD_DATA[$card['type']]['relic']['name'],
+        $this->game->notify->all('cancelPlayingRelic', clienttranslate('${player_name} chooses not to play ${relic_name}'), [
+            'player_id' => $activePlayerId,
+            'player_name' => $this->game->getPlayerNameById($activePlayerId),
+            'relic_name' => CardData::data()[$card['type']]['relic']['name'],
             'relicCard' => $card,
             'i18n' => ['relic_name'],
         ]);

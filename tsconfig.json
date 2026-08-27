@@ -1,21 +1,18 @@
 {
-  "rootDir": ".",
   "compilerOptions": {
-    "target": "es5",
-    "module": "none",
+    "target": "es2017",
+    "module": "esnext",
     "lib": ["dom", "esnext"],
     "sourceMap": false,
-    "outFile": "dicepyramid.js"
+    "rootDir": "src",
+    "outDir": "modules/js"
   },
   "files": [
-    "src/framework.d.ts",
-    "src/stock.d.ts",
-    "src/cards/cardInfo.ts",
-    "src/dicepyramid.d.ts",
-    "src/define.ts",
-
+    "bga-framework.d.ts",
     "src/bga-cards.d.ts",
     "src/bga-dice.d.ts",
-    "src/dicepyramid.ts"
+    "src/dicepyramid.d.ts",
+    "src/cardInfo.ts",
+    "src/Game.ts"
   ]
 }

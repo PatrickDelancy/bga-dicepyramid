@@ -7,6 +7,8 @@ namespace Bga\Games\DicePyramid\States;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\StateType;
+use Bga\GameFramework\UserException;
+use Bga\Games\DicePyramid\CardData;
 use Bga\Games\DicePyramid\Game;
 
 class PlayerDiscardRelic extends GameState
@@ -25,7 +27,7 @@ class PlayerDiscardRelic extends GameState
 
     public function getArgs(): array
     {
-        return ['maxRelics' => $this->game->globals->get('max_relics')];
+        return ['maxRelics' => $this->game->bga->globals->get('max_relics')];
     }
 
     #[PossibleAction]
@@ -33,14 +35,15 @@ class PlayerDiscardRelic extends GameState
     {
         $card = $this->game->getCard($cardId);
         if ($card['location'] != 'relics') {
-            throw new \BgaUserException(clienttranslate('You cannot discard a relic you have not acquired yet'));
+            throw new UserException(clienttranslate('You cannot discard a relic you have not acquired yet'));
         }
 
         $this->game->cards->moveCard($card['id'], 'discard');
-        $this->game->incStat(1, 'relics_lost', $activePlayerId);
-        $this->game->notify->all('discardRelic', clienttranslate('${playerName} discards ${relic_name} down to limit'), [
-            'playerName' => $this->game->getActivePlayerName(),
-            'relic_name' => CARD_DATA[$card['type']]['relic']['name'],
+        $this->game->bga->playerStats->inc('relics_lost', 1, $activePlayerId);
+        $this->game->notify->all('discardRelic', clienttranslate('${player_name} discards ${relic_name} down to limit'), [
+            'player_id' => $activePlayerId,
+            'player_name' => $this->game->getPlayerNameById($activePlayerId),
+            'relic_name' => CardData::data()[$card['type']]['relic']['name'],
             'relicCard' => $card,
             'i18n' => ['relic_name'],
         ]);

@@ -22,12 +22,16 @@ interface dicepyramidGamedatas {
   gamestates: { [gamestateId: number]: Gamestate };
   neutralized_player_id: string;
   notifications: { last_packet_id: string; move_nbr: string };
-  playerorder: (string | number)[];
+  playerorder: number[];
   players: { [playerId: number]: Player };
   tablespeed: string;
 
   // Add here variables you set up in getAllDatas
-  CARD_DATA: Record<number, ICardInfo>;
+  CARD_DATA: Record<number, {
+    name: string;
+    room: { name: string; text: string };
+    relic: { name: string; text: string };
+  }>;
   pyramid?: Card[];
   relics?: Card[];
   activeRelic?: Card;

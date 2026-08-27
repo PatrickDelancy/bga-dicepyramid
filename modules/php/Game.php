@@ -20,37 +20,21 @@ declare(strict_types=1);
 
 namespace Bga\Games\DicePyramid;
 
-require_once("Players.php");
-require_once("Cards.php");
-require_once("Dice.php");
-
 use Bga\Games\DicePyramid\States\PlayerBeforeInitialRoll;
 
 class Game extends \Bga\GameFramework\Table
 {
+    public const OPTION_POWER_RELICS = 110;
+    public const OPTION_GREAT_PYRAMID = 120;
+    public const OPTION_FACE_UP = 130;
+
     use PlayersTrait;
     use CardsTrait;
     use DiceTrait;
 
-    /**
-     * Your global variables labels:
-     *
-     * Here, you can assign labels to global variables you are using for this game. You can use any number of global
-     * variables with IDs between 10 and 99. If your game has options (variants), you also have to associate here a
-     * label to the corresponding ID in `gameoptions.inc.php`.
-     *
-     * NOTE: afterward, you can get/set the global variables with `getGameStateValue`, `setGameStateInitialValue` or
-     * `setGameStateValue` functions.
-     */
     public function __construct()
     {
         parent::__construct();
-
-        $this->initGameStateLabels([
-            "rule_powerrelics" => 110,
-            "rule_greatpyramid" => 120,
-            "rule_faceup" => 130,
-        ]);
 
         $this->cards = $this->bga->deckFactory->createDeck("card");
     }
@@ -64,18 +48,18 @@ class Game extends \Bga\GameFramework\Table
      *
      * @return int
      */
-    public function getGameProgression()
+    public function getGameProgression(): int
     {
-        $totalCards = $this->getGameStateValue('rule_greatpyramid') == 1 ? 15 : 10;
+        $totalCards = $this->tableOptions->get(Game::OPTION_GREAT_PYRAMID) === 1 ? 15 : 10;
         $completedCards =  ($totalCards - $this->cards->countCardsInLocation('pyramid'));
 
-        return min(100, max(0, ($completedCards / $totalCards) * 100));
+        return (int) min(100, max(0, ($completedCards / $totalCards) * 100));
     }
 
     private function setupPyramid(): void
     {
-        $greatPyramid = $this->getGameStateValue('rule_greatpyramid') == 1;
-        $faceUp = $this->getGameStateValue('rule_faceup') == 1;
+        $greatPyramid = $this->tableOptions->get(Game::OPTION_GREAT_PYRAMID) === 1;
+        $faceUp = $this->tableOptions->get(Game::OPTION_FACE_UP) === 1;
 
         $this->cards->shuffle('deck');
         $entranceCard = $this->getSpecialCard(SpecialCardType::ENTRANCE);
@@ -118,7 +102,7 @@ class Game extends \Bga\GameFramework\Table
      * @param int $from_version
      * @return void
      */
-    public function upgradeTableDb($from_version)
+    public function upgradeTableDb($fromVersion)
     {
         //       if ($from_version <= 1404301345)
         //       {
@@ -145,11 +129,11 @@ class Game extends \Bga\GameFramework\Table
      * - when the game starts
      * - when a player refreshes the game page (F5)
      */
-    protected function getAllDatas(): array
+    protected function getAllDatas(int $currentPlayerId): array
     {
         $result = [];
 
-        $result["CARD_DATA"] = CARD_DATA;
+        $result["CARD_DATA"] = CardData::data();
 
         $result["players"] = $this->getCollectionFromDb("SELECT `player_id` `id`, `player_score` `score` FROM `player`");
         foreach ($result["players"] as &$player) {
@@ -160,10 +144,10 @@ class Game extends \Bga\GameFramework\Table
         $result["pyramid"] = count($pyramidCards) == 0 ? [] : array_map(fn($c) => $c['flipped'] ? $c : $this->cardIdOnly($c), $pyramidCards);
         $result["relics"] = $this->getCardsInLocation('relics');
         $result["dice"] = $this->getDice();
-        $result["maxRelics"] = $this->globals->get('max_relics');
-        $result["powerRelics"] = $this->getGameStateValue('rule_powerrelics') == 1;
-        $result["greatPyramid"] = $this->getGameStateValue('rule_greatpyramid') == 1;
-        $result["faceUp"] = $this->getGameStateValue('rule_faceup') == 1;
+        $result["maxRelics"] = $this->bga->globals->get('max_relics');
+        $result["powerRelics"] = $this->tableOptions->get(Game::OPTION_POWER_RELICS) === 1;
+        $result["greatPyramid"] = $this->tableOptions->get(Game::OPTION_GREAT_PYRAMID) === 1;
+        $result["faceUp"] = $this->tableOptions->get(Game::OPTION_FACE_UP) === 1;
 
         $activeRelicId = $this->getActiveRelicId();
         if ($activeRelicId) {
@@ -186,9 +170,10 @@ class Game extends \Bga\GameFramework\Table
         $gameinfos = $this->getGameinfos();
         $default_colors = $gameinfos['player_colors'];
 
+        $queryValues = [];
         foreach ($players as $player_id => $player) {
             // Now you can access both $player_id and $player array
-            $query_values[] = vsprintf("('%s', '%s', '%s', '%s', '%s')", [
+            $queryValues[] = vsprintf("('%s', '%s', '%s', '%s', '%s')", [
                 $player_id,
                 array_shift($default_colors),
                 $player["player_canal"],
@@ -201,10 +186,10 @@ class Game extends \Bga\GameFramework\Table
         //
         // NOTE: You can add extra field on player table in the database (see dbmodel.sql) and initialize
         // additional fields directly here.
-        static::DbQuery(
+        $this->DbQuery(
             sprintf(
                 "INSERT INTO player (player_id, player_color, player_canal, player_name, player_avatar) VALUES %s",
-                implode(",", $query_values)
+                implode(",", $queryValues)
             )
         );
 
@@ -213,7 +198,7 @@ class Game extends \Bga\GameFramework\Table
 
         // Init global values with their initial values.
 
-        $this->globals->set('max_relics', $this->getGameStateValue('rule_powerrelics') == 1 ? 2 : 5);
+        $this->bga->globals->set('max_relics', $this->tableOptions->get(Game::OPTION_POWER_RELICS) === 1 ? 2 : 5);
 
         // Dummy content.
         //$this->setGameStateInitialValue("my_first_global_variable", 0);
@@ -223,13 +208,15 @@ class Game extends \Bga\GameFramework\Table
         // NOTE: statistics used in this file must be defined in your `stats.inc.php` file.
 
         // Dummy content.
-        $this->initStat("table", "turns_count", 0);
-        $this->initStat("player", "turns_count", 0);
-        $this->initStat("player", "rooms_taken", 0);
-        $this->initStat("player", "relics_used", 0);
-        $this->initStat("player", "relics_used_unforced", 0);
-        $this->initStat("player", "relics_discarded", 0);
-        $this->initStat("player", "relics_lost", 0);
+        $this->bga->tableStats->init('turns_count', 0);
+        $this->bga->playerStats->init([
+            'turns_count',
+            'rooms_taken',
+            'relics_used',
+            'relics_used_unforced',
+            'relics_discarded',
+            'relics_lost',
+        ], 0);
 
         $cards = array();
         for ($value = 1; $value <= 15; $value++) {
@@ -243,7 +230,7 @@ class Game extends \Bga\GameFramework\Table
         // Activate first player once everything has been initialized and ready.
         $this->activeNextPlayer();
 
-        $this->dbSetScore($this->getActivePlayerId(), -30);
+        $this->dbSetScore((int) $this->getActivePlayerId(), -30);
 
         return PlayerBeforeInitialRoll::class;
     }
