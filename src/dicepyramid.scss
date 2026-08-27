@@ -17,3 +17,11 @@
 @use "styles/relics.scss";
 @use "styles/dice.scss";
 @use "styles/pyramid.scss";
+
+// Defined on :root (not #table) so cards keep these vars (e.g. border-radius) even
+// while temporarily reparented outside #table during a move animation.
+:root {
+  --card-width: 140px;
+  --card-height: 202px;
+  --border-radius: calc(var(--card-width) * 0.2);
+}

@@ -525,6 +525,7 @@ export class Game {
                 const selectedDice = this.getSelectedDice();
                 this.bga.actions.performAction("actPlayRelicOnDice", {
                   diceIds: selectedDice.map((die) => die.id),
+                  direction: "up",
                 });
               },
               {
@@ -542,6 +543,7 @@ export class Game {
                 const selectedDice = this.getSelectedDice();
                 this.bga.actions.performAction("actPlayRelicOnDice", {
                   diceIds: selectedDice.map((die) => die.id),
+                  direction: "down",
                 });
               },
               {
@@ -569,6 +571,7 @@ export class Game {
                 const selectedDice = this.getSelectedDice();
                 this.bga.actions.performAction("actPlayRelicOnDice", {
                   diceIds: selectedDice.map((die) => die.id),
+                  direction: "up",
                 });
               },
               {
@@ -777,7 +780,19 @@ export class Game {
     
     */
   setupNotifications() {
-    this.bga.notifications.setupPromiseNotifications({ minDuration: 1200 });
+    this.bga.notifications.setupPromiseNotifications({
+      minDuration: 1200,
+      onStart: () => this.lockInterface(),
+      onEnd: () => this.unlockInterface(),
+    });
+  }
+
+  // Prevent dice/cards/buttons from being clicked while a notification's animation is still playing.
+  private lockInterface() {
+    document.body.classList.add("dp-interaction-locked");
+  }
+  private unlockInterface() {
+    document.body.classList.remove("dp-interaction-locked");
   }
 
   notif_pyramidSetup(args) {

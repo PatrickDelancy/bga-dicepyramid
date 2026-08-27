@@ -128,6 +128,20 @@
   display: none;
 }
 
+body.dp-interaction-locked #table .bga-dice_die,
+body.dp-interaction-locked #table .bga-cards_card,
+body.dp-interaction-locked #table #relic-header,
+body.dp-interaction-locked #table #pin-relic-header {
+  pointer-events: none !important;
+}
+body.dp-interaction-locked #generalactions button,
+body.dp-interaction-locked #dice-box-commands button,
+body.dp-interaction-locked #pyramid-card-commands button,
+body.dp-interaction-locked #relic-card-commands button {
+  pointer-events: none !important;
+  opacity: 0.6;
+}
+
 .action-button.attention {
   animation: pulsate-attention-zoom 1s ease-out infinite;
 }
@@ -142,9 +156,6 @@
 }
 
 #table {
-  --card-width: 140px;
-  --card-height: 202px;
-  --border-radius: calc(var(--card-width) * 0.2);
   --fadeoutmask: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 1) 0,
@@ -549,4 +560,10 @@
 .pyramid .card-stock .pyramid-slot[data-slot-id="14"] {
   top: calc(var(--row-height) * 4);
   left: calc(var(--col-width) * 8);
+}
+
+:root {
+  --card-width: 140px;
+  --card-height: 202px;
+  --border-radius: calc(var(--card-width) * 0.2);
 }

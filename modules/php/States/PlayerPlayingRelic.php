@@ -7,6 +7,7 @@ namespace Bga\Games\DicePyramid\States;
 use Bga\GameFramework\States\GameState;
 use Bga\GameFramework\States\PossibleAction;
 use Bga\GameFramework\Actions\Types\IntArrayParam;
+use Bga\GameFramework\Actions\Types\StringParam;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\UserException;
 use Bga\Games\DicePyramid\CardData;
@@ -41,8 +42,11 @@ class PlayerPlayingRelic extends GameState
     }
 
     #[PossibleAction]
-    public function actPlayRelicOnDice(#[IntArrayParam(min: 1, max: 5)] array $diceIds, int $activePlayerId): string
-    {
+    public function actPlayRelicOnDice(
+        #[IntArrayParam(min: 1, max: 5)] array $diceIds,
+        #[StringParam(enum: ['up', 'down'])] string $direction,
+        int $activePlayerId
+    ): string {
         $card = $this->game->getCard($this->game->getActiveRelicId());
         if ($card['location'] != 'relics') {
             throw new UserException(clienttranslate('You can only play relics you have acquired'));
@@ -80,6 +84,15 @@ class PlayerPlayingRelic extends GameState
             case RelicAction::TURN_DOWN->value:
                 foreach ($diceIds as $diceId) {
                     $dice[$diceId]['value'] = $dice[$diceId]['value'] == 1 ? 6 : $dice[$diceId]['value'] - 1;
+                }
+                break;
+            case RelicAction::TURN->value:
+                foreach ($diceIds as $diceId) {
+                    if ($direction === 'up') {
+                        $dice[$diceId]['value'] = $dice[$diceId]['value'] == 6 ? 1 : $dice[$diceId]['value'] + 1;
+                    } else {
+                        $dice[$diceId]['value'] = $dice[$diceId]['value'] == 1 ? 6 : $dice[$diceId]['value'] - 1;
+                    }
                 }
                 break;
         }

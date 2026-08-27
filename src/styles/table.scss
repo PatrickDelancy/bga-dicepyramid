@@ -2,6 +2,26 @@
   display: none;
 }
 
+// While a notification/animation is being processed, nothing should be clickable.
+body.dp-interaction-locked {
+  #table {
+    .bga-dice_die,
+    .bga-cards_card,
+    #relic-header,
+    #pin-relic-header {
+      pointer-events: none !important;
+    }
+  }
+
+  #generalactions button,
+  #dice-box-commands button,
+  #pyramid-card-commands button,
+  #relic-card-commands button {
+    pointer-events: none !important;
+    opacity: 0.6;
+  }
+}
+
 .action-button.attention {
   animation: pulsate-attention-zoom 1s ease-out infinite;
 
@@ -17,10 +37,6 @@
 }
 
 #table {
-  --card-width: 140px;
-  --card-height: 202px;
-  --border-radius: calc(var(--card-width) * 0.2);
-
   --fadeoutmask: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 1) 0,
