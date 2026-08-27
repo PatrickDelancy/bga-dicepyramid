@@ -8,6 +8,9 @@
   "remotePath": "/dicepyramid/",
   "ignore": [
     ".DS_Store",
+    ".devcontainer",
+    ".claude",
+    ".agents",
     ".git",
     ".gitignore",
     ".idea",
