@@ -34,6 +34,19 @@
     }
   }
 
+  .cards_bigicons & {
+    border-radius: 6px;
+
+    .bga-cards_card-sides {
+      border-radius: 6px;
+
+      .bga-cards_card-side {
+        background-image: url(img/cards_bigicons.jpg);
+        border-radius: 6px;
+      }
+    }
+  }
+
   & > .card-commands {
     position: absolute;
     z-index: 1;
@@ -79,6 +92,10 @@
         height: 152px;
         flex-grow: 0;
         flex-shrink: 0;
+
+        .cards_bigicons & {
+          background-image: url(img/cards_bigicons_large.jpg);
+        }
       }
       .text {
         margin-left: 10px;

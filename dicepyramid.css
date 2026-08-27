@@ -64,6 +64,16 @@
   background-position: 100% 0;
   border-radius: var(--border-radius);
 }
+.cards_bigicons .bga-cards_card {
+  border-radius: 6px;
+}
+.cards_bigicons .bga-cards_card .bga-cards_card-sides {
+  border-radius: 6px;
+}
+.cards_bigicons .bga-cards_card .bga-cards_card-sides .bga-cards_card-side {
+  background-image: url(img/cards_bigicons.jpg);
+  border-radius: 6px;
+}
 .bga-cards_card > .card-commands {
   position: absolute;
   z-index: 1;
@@ -104,6 +114,9 @@
   height: 152px;
   flex-grow: 0;
   flex-shrink: 0;
+}
+.cards_bigicons .card-help .card-help-content > div .image {
+  background-image: url(img/cards_bigicons_large.jpg);
 }
 .card-help .card-help-content > div .text {
   margin-left: 10px;

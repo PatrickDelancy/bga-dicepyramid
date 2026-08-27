@@ -7,5 +7,14 @@
       "2": { "name": "Under Pyramid", "cssPref": "panels_flow" }
     },
     "default": 1
+  },
+  "121": {
+    "name": "Card style",
+    "needReload": false,
+    "values": {
+      "1": { "name": "Default", "cssPref": "cards_default" },
+      "2": { "name": "Big icons", "cssPref": "cards_bigicons" }
+    },
+    "default": 1
   }
 }
