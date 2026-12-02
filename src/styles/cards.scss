@@ -5,16 +5,6 @@
   width: var(--card-width);
   height: var(--card-height);
 
-  &.bga-cards_selectable-card {
-    animation: pulsate-selectable 1s ease-out infinite;
-  }
-
-  &.bga-cards_selected-card {
-    animation: none;
-    box-shadow: 0 0 10px 5px #00c62d;
-    z-index: 1;
-  }
-
   .bga-cards_card-sides {
     border: 1px solid black;
     border-radius: var(--border-radius);
@@ -77,6 +67,13 @@
       display: none;
     }
   }
+}
+
+// bga-cards outlines selectable card sides with a dashed line (colour/size set in dicepyramid.scss).
+// A dark ring underneath shows through the gaps between the dashes, so the outline stays visible
+// on the light wood and sandstone as well as on dark areas.
+.card-stock .bga-cards_selectable-card {
+  box-shadow: 0 0 0 5px #1b1b1b;
 }
 
 .card-help {

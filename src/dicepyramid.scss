@@ -24,4 +24,9 @@
   --card-width: 140px;
   --card-height: 202px;
   --border-radius: calc(var(--card-width) * 0.2);
+
+  // Outline bga-cards draws around cards that can be selected. Its default dashed orange blends
+  // into the game's wood and sand colours; bright cyan is the complementary hue.
+  --bga-cards_selectable-card_outline-color: #00e5ff;
+  --bga-cards_selectable-card_outline-size: 4px;
 }
