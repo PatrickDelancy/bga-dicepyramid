@@ -306,7 +306,9 @@ export class Game {
                     });
                     // Pyramid
                     this.pyramidStock.setSelectionMode("single", this.takeablePyramidCards);
-                    this.pyramidStock.onSelectionChange = (selection) => {
+                    this.pyramidStock.onSelectionChange = (selection, lastChange) => {
+                        if (this.keepSelectedOnRetap(this.pyramidStock, selection, lastChange, this.pyramidChoiceCardId))
+                            return;
                         if (selection.length > 0) {
                             deselectDice();
                             deselectRelicCards();
@@ -326,7 +328,9 @@ export class Game {
                     };
                     // Relics
                     this.relicStock.setSelectionMode("single");
-                    this.relicStock.onSelectionChange = (selection) => {
+                    this.relicStock.onSelectionChange = (selection, lastChange) => {
+                        if (this.keepSelectedOnRetap(this.relicStock, selection, lastChange, this.relicChoiceCardId))
+                            return;
                         if (selection.length > 0) {
                             deselectDice();
                             deselectPyramidCards();
@@ -506,7 +510,9 @@ export class Game {
                     document.getElementById("relics").classList.add("expanded");
                     // Relics
                     this.relicStock.setSelectionMode("single");
-                    this.relicStock.onSelectionChange = (selection) => {
+                    this.relicStock.onSelectionChange = (selection, lastChange) => {
+                        if (this.keepSelectedOnRetap(this.relicStock, selection, lastChange, this.discardRelicChoiceCardId))
+                            return;
                         if (selection.length > 0) {
                             deselectDice();
                             deselectPyramidCards();
@@ -546,6 +552,16 @@ export class Game {
       */
     isReadOnly() {
         return this.bga.players.isCurrentPlayerSpectator() || typeof g_replayFrom != "undefined" || g_archive_mode;
+    }
+    // The selected card carries its command buttons, so a tap that just misses a button lands on
+    // the card and bga-cards would unselect it, hiding the buttons. Keep it selected instead;
+    // the Cancel button (or picking another card) is the way out.
+    keepSelectedOnRetap(stock, selection, lastChange, choiceCardId) {
+        if (selection.length > 0 || lastChange == null || choiceCardId == null || lastChange.id !== choiceCardId) {
+            return false;
+        }
+        stock.selectCard(lastChange, true);
+        return true;
     }
     getAnimationSpeed() {
         return Number(this.bga.userPreferences.get(PREF_ANIMATION_SPEED)) || ANIMATION_SPEED_NORMAL;

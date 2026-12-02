@@ -370,7 +370,8 @@ export class Game {
 
           // Pyramid
           this.pyramidStock.setSelectionMode("single", this.takeablePyramidCards);
-          this.pyramidStock.onSelectionChange = (selection: Card[]) => {
+          this.pyramidStock.onSelectionChange = (selection: Card[], lastChange: Card | null) => {
+            if (this.keepSelectedOnRetap(this.pyramidStock, selection, lastChange, this.pyramidChoiceCardId)) return;
             if (selection.length > 0) {
               deselectDice();
               deselectRelicCards();
@@ -390,7 +391,8 @@ export class Game {
 
           // Relics
           this.relicStock.setSelectionMode("single");
-          this.relicStock.onSelectionChange = (selection: Card[]) => {
+          this.relicStock.onSelectionChange = (selection: Card[], lastChange: Card | null) => {
+            if (this.keepSelectedOnRetap(this.relicStock, selection, lastChange, this.relicChoiceCardId)) return;
             if (selection.length > 0) {
               deselectDice();
               deselectPyramidCards();
@@ -626,7 +628,8 @@ export class Game {
 
           // Relics
           this.relicStock.setSelectionMode("single");
-          this.relicStock.onSelectionChange = (selection: Card[]) => {
+          this.relicStock.onSelectionChange = (selection: Card[], lastChange: Card | null) => {
+            if (this.keepSelectedOnRetap(this.relicStock, selection, lastChange, this.discardRelicChoiceCardId)) return;
             if (selection.length > 0) {
               deselectDice();
               deselectPyramidCards();
@@ -667,6 +670,22 @@ export class Game {
 
   public isReadOnly() {
     return this.bga.players.isCurrentPlayerSpectator() || typeof g_replayFrom != "undefined" || g_archive_mode;
+  }
+
+  // The selected card carries its command buttons, so a tap that just misses a button lands on
+  // the card and bga-cards would unselect it, hiding the buttons. Keep it selected instead;
+  // the Cancel button (or picking another card) is the way out.
+  private keepSelectedOnRetap(
+    stock: CardStock<Card>,
+    selection: Card[],
+    lastChange: Card | null,
+    choiceCardId: number | null
+  ): boolean {
+    if (selection.length > 0 || lastChange == null || choiceCardId == null || lastChange.id !== choiceCardId) {
+      return false;
+    }
+    stock.selectCard(lastChange, true);
+    return true;
   }
 
   private getAnimationSpeed(): number {

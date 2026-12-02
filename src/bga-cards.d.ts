@@ -26,6 +26,7 @@ declare class CardStock<T> {
   setCardVisible(card: T, visible: boolean, settings?: object): void;
   setSelectionMode(selectionMode: CardSelectionMode, selectableCards?: T[]): void;
   setSelectableCards(selectableCards?: T[]): void;
+  selectCard(card: T, silent?: boolean): void;
   unselectAll(silent?: boolean): void;
 }
 
