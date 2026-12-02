@@ -16,5 +16,15 @@
       "2": { "name": "Big icons", "cssPref": "cards_bigicons" }
     },
     "default": 1
+  },
+  "122": {
+    "name": "Animation speed",
+    "needReload": false,
+    "values": {
+      "1": { "name": "Normal" },
+      "2": { "name": "Fast" },
+      "3": { "name": "No animations" }
+    },
+    "default": 1
   }
 }

@@ -13,6 +13,13 @@ import { cardHelpDialog } from "./cardInfo.js";
  * In this file, you are describing the logic of your user interface, in Typescript language.
  *
  */
+// Game preference id (see gamepreferences.json) and its values.
+const PREF_ANIMATION_SPEED = 122;
+const ANIMATION_SPEED_NORMAL = 1;
+const ANIMATION_SPEED_FAST = 2;
+const ANIMATION_SPEED_OFF = 3;
+// bga-dice's "rollOutPauseAndBack" effect = roll (duration) + 500ms pause + 250ms slide back.
+const ROLL_OUT_PAUSE_AND_BACK_EXTRA_MS = 750;
 export class Game {
     constructor(bga) {
         this.isUiInitialized = false;
@@ -30,7 +37,7 @@ export class Game {
             importEsmLib("bga-dice", "1.x"),
         ]);
         this.animationManager = new this.BgaAnimations.Manager({
-            animationsActive: () => this.bga.gameui.bgaAnimationsActive(),
+            animationsActive: () => this.animationsActive(),
         });
         this.cardManager = new this.BgaCards.Manager({
             animationManager: this.animationManager,
@@ -540,6 +547,12 @@ export class Game {
     isReadOnly() {
         return this.bga.players.isCurrentPlayerSpectator() || typeof g_replayFrom != "undefined" || g_archive_mode;
     }
+    getAnimationSpeed() {
+        return Number(this.bga.userPreferences.get(PREF_ANIMATION_SPEED)) || ANIMATION_SPEED_NORMAL;
+    }
+    animationsActive() {
+        return this.bga.gameui.bgaAnimationsActive() && this.getAnimationSpeed() !== ANIMATION_SPEED_OFF;
+    }
     enableDefeatButton(enabled = true) {
         var _a;
         (_a = document.getElementById("btnGiveUp")) === null || _a === void 0 ? void 0 : _a.classList.toggle("disabled", !enabled);
@@ -568,8 +581,17 @@ export class Game {
         const managedDice = this.getDice();
         managedDice.forEach((die) => Object.assign(die, updatedDiceById.get(die.id)));
         const diceToRoll = animatedDiceIds == null ? managedDice : managedDice.filter((die) => animatedDiceIds.includes(die.id));
-        const duration = [800, 1200];
-        const animationDuration = effect === "rollOutPauseAndBack" ? (duration[1] * 5) / 3 : duration[1];
+        let duration = [400, 600];
+        if (this.getAnimationSpeed() === ANIMATION_SPEED_FAST) {
+            // Skip the roll-out/pause/back sequence: just spin the dice in place.
+            duration = [200, 300];
+            effect = "turn";
+        }
+        const animationDuration = !this.animationsActive()
+            ? 0
+            : effect === "rollOutPauseAndBack"
+                ? duration[1] + ROLL_OUT_PAUSE_AND_BACK_EXTRA_MS
+                : duration[1];
         const rollVersion = ++this.diceRollVersion;
         const rollingDieElements = diceToRoll.map((die) => this.diceManager.getDieElement(die));
         rollingDieElements.forEach((element) => {
@@ -644,7 +666,8 @@ export class Game {
       */
     setupNotifications() {
         this.bga.notifications.setupPromiseNotifications({
-            minDuration: 1200,
+            // Each handler returns its own animation promise, so no artificial floor is needed.
+            minDuration: 1,
             onStart: () => this.lockInterface(),
             onEnd: () => this.unlockInterface(),
         });
@@ -681,10 +704,11 @@ export class Game {
         return animation;
     }
     notif_takeRoom(args) {
-        this.relicStock.addCard(args.card);
+        const animation = this.relicStock.addCard(args.card);
         for (const card of args.flippedCards) {
             this.pyramidStock.setCardVisible(card, true);
         }
+        return animation;
     }
     notif_playRelic(args) {
         if (args.dice) {

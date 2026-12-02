@@ -153,6 +153,7 @@ body.dp-interaction-locked #pyramid-card-commands button,
 body.dp-interaction-locked #relic-card-commands button {
   pointer-events: none !important;
   opacity: 0.6;
+  transition: opacity 0s linear 250ms;
 }
 
 .action-button.attention {

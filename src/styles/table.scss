@@ -19,6 +19,8 @@ body.dp-interaction-locked {
   #relic-card-commands button {
     pointer-events: none !important;
     opacity: 0.6;
+    // Only fade if the lock lasts a moment, so quick notifications don't make buttons flicker.
+    transition: opacity 0s linear 250ms;
   }
 }
 
