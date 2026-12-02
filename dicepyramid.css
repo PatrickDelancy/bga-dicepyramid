@@ -452,6 +452,7 @@ body.dp-interaction-locked #relic-card-commands button {
 }
 .pyramid {
   margin: 0 auto;
+  --bga-cards_card-disabled-contrast: 1;
 }
 .pyramid .card-stock {
   --row-height: calc(var(--card-height) * 0.5);

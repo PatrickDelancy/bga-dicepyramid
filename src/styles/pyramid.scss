@@ -1,6 +1,10 @@
 .pyramid {
   margin: 0 auto;
 
+  // bga-cards greys out cards that can't be selected (filter: contrast(var(--bga-cards_card-disabled-contrast))),
+  // which makes the pyramid hard to read. The outline already marks the rooms that can be taken.
+  --bga-cards_card-disabled-contrast: 1;
+
   .card-stock {
     --row-height: calc(var(--card-height) * 0.5);
     --col-width: calc(var(--card-width) * 0.51);
