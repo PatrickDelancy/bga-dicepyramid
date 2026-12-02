@@ -31,19 +31,6 @@
   justify-content: center;
   padding: 5px;
 
-  &[data-action="flip"] .bga-dice_selected-die:after {
-    content: "\f079"; // <i class="fa-solid fa-retweet"></i>
-  }
-  &[data-action="turnup"] .bga-dice_selected-die:after {
-    content: "\2b"; // <i class="fa-solid fa-plus"></i>
-  }
-  &[data-action="turndown"] .bga-dice_selected-die:after {
-    content: "\f068"; // <i class="fa-solid fa-minus"></i>
-  }
-  &[data-action="turnupdown"] .bga-dice_selected-die:after {
-    content: "\e43c"; // <i class="fa-solid fa-plus-minus"></i>
-  }
-
   border: 1px solid;
   background-color: #e1a47f;
   border-radius: 10px;
@@ -118,6 +105,21 @@
         pointer-events: none;
         transform: translateZ(calc(var(--size) * 2));
         z-index: 2;
+
+        // Icon for what will happen to the selected dice (default above: re-roll). Nested so these
+        // out-rank the default regardless of source order.
+        .dice-box[data-action="flip"] & {
+          content: "\f079"; // <i class="fa-solid fa-retweet"></i>
+        }
+        .dice-box[data-action="turnup"] & {
+          content: "\2b"; // <i class="fa-solid fa-plus"></i>
+        }
+        .dice-box[data-action="turndown"] & {
+          content: "\f068"; // <i class="fa-solid fa-minus"></i>
+        }
+        .dice-box[data-action="turnupdown"] & {
+          content: "\e43c"; // <i class="fa-solid fa-plus-minus"></i>
+        }
       }
     }
   }

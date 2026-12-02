@@ -324,20 +324,6 @@ body.dp-interaction-locked #relic-card-commands button {
   flex-wrap: wrap;
   justify-content: center;
   padding: 5px;
-}
-.dice-box[data-action=flip] .bga-dice_selected-die:after {
-  content: "\f079";
-}
-.dice-box[data-action=turnup] .bga-dice_selected-die:after {
-  content: "+";
-}
-.dice-box[data-action=turndown] .bga-dice_selected-die:after {
-  content: "\f068";
-}
-.dice-box[data-action=turnupdown] .bga-dice_selected-die:after {
-  content: "\e43c";
-}
-.dice-box {
   border: 1px solid;
   background-color: #e1a47f;
   border-radius: 10px;
@@ -407,6 +393,18 @@ body.dp-interaction-locked #relic-card-commands button {
   pointer-events: none;
   transform: translateZ(calc(var(--size) * 2));
   z-index: 2;
+}
+.dice-box[data-action=flip] .dice .bga-dice_die.bga-dice_selected-die:after {
+  content: "\f079";
+}
+.dice-box[data-action=turnup] .dice .bga-dice_die.bga-dice_selected-die:after {
+  content: "+";
+}
+.dice-box[data-action=turndown] .dice .bga-dice_die.bga-dice_selected-die:after {
+  content: "\f068";
+}
+.dice-box[data-action=turnupdown] .dice .bga-dice_die.bga-dice_selected-die:after {
+  content: "\e43c";
 }
 .dice .bga-dice_die-face {
   background-image: url(img/dice.jpg);
